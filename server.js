@@ -7,6 +7,18 @@ const jwt = require('jsonwebtoken');
 const { getOtpTemplate } = require('./templates/email-templates');
 require('dotenv').config({ path: __dirname + '/.env' });
 
+// set custom dns
+const dns = require('dns');
+const dnsServers = process.env.DNS_SERVERS
+  ? process.env.DNS_SERVERS.split(',')
+  : [];
+
+if (dnsServers.length > 0) {
+  dns.setServers(dnsServers);
+}
+console.info('DNS servers:', dns.getServers());
+
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -299,8 +311,9 @@ async function executeAddMeal(userId, localDate, mealName, rawItems, log) {
     .map((i) => ({
       id: genId(),
       name: i.name.trim(),
-      quantity: toNum(i.servingSize) || 1,
-      unit: VALID_UNITS.includes(i.servingUnit) ? i.servingUnit : 'serving',
+      servingSize: toNum(i.servingSize) || 1,
+      servingUnit: VALID_UNITS.includes(i.servingUnit) ? i.servingUnit : 'serving',
+      autoFetched: false,
       macros: {
         calories: Math.round(toNum(i.calories)), protein: r1(toNum(i.protein)), carbs: r1(toNum(i.carbs)),
         fat: r1(toNum(i.fat)), fiber: r1(toNum(i.fiber)), sugar: r1(toNum(i.sugar)), sodium: Math.round(toNum(i.sodium)),
@@ -391,8 +404,10 @@ GUIDELINES
 
 LOGGING MEALS (tool)
 - Use the tool ONLY when the CURRENT user message explicitly asks to log/add/save food. Never re-add meals from earlier messages or today's log. "How many calories in X?" is NOT a log request.
+- One tool call can add SEVERAL meals: put every meal the user asked for in "meals". If they ask you to plan their day / add all meals, include every meal (Breakfast, Lunch, Snack, Dinner) in that single call. Never add only the first one.
+- When planning meals, fit what is LEFT of the user's goals after today's log (calories within ~5%, protein at or slightly above goal), and follow the cuisine or diet they ask for (e.g. Indian).
 - List every food item with realistic macros for the stated quantity. The server sums them and writes the confirmation itself, so put NO numbers in "response" when using the tool.
-- mealName must be one of: Breakfast, Lunch, Dinner, Snack.
+- mealName must be one of: Breakfast, Lunch, Dinner, Snack. Use each mealName at most once per call.
 - If the food/quantity is too vague, set "tool" to null and ask a clarifying question.
 - State your assumptions briefly in "response" when the portion is ambiguous (e.g. "Assuming medium plain dosas and cooked rice") — without numbers.
 - Assume: dosa = medium (~90 g, ~130 kcal, 1 tsp oil), rice/dal/curry weights = cooked, curd = whole milk.
@@ -402,19 +417,21 @@ OUTPUT: ONE JSON object, nothing else.
 { "response": "<text>", "tool": null }
 or
 { "response": "<short lead-in, no numbers>",
-  "tool": { "name": "add_meal", "params": { "mealName": "Breakfast", "items": [
-    { "name": "Oats", "servingSize": 50, "servingUnit": "g", "calories": 190, "protein": 6.5, "carbs": 33, "fat": 3.5, "fiber": 5, "sugar": 1, "sodium": 5 } ] } } }
+  "tool": { "name": "add_meals", "params": { "meals": [
+    { "mealName": "Breakfast", "items": [
+      { "name": "Oats", "servingSize": 50, "servingUnit": "g", "calories": 190, "protein": 6.5, "carbs": 33, "fat": 3.5, "fiber": 5, "sugar": 1, "sodium": 5 } ] },
+    { "mealName": "Lunch", "items": [ ... ] } ] } } }
 servingUnit: g, ml, piece, cup, tbsp, tsp, oz, or serving. Macros are for the quantity eaten (not per 100g); sodium in mg.`;
 
     // Single LLM call
     const aiRes = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENAI_API_KEY}` },
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
         model: 'gpt-4o-mini',
         temperature: 0,
-        max_tokens: 1000,
+        max_tokens: 4000, // a planned day (4 meals x several items) needs well over 1000
         response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: systemPrompt }, ...history, { role: 'user', content: userMessage }],
       }),
@@ -437,29 +454,56 @@ servingUnit: g, ml, piece, cup, tbsp, tsp, oz, or serving. Macros are for the qu
     let finalReply, action = null;
     const modelText = typeof parsed?.response === 'string' ? parsed.response.trim() : '';
     const tool = parsed?.tool;
-    const isAddMeal = tool && (tool.name === 'add_meal' || tool.name === 'addMeal' || tool.action === 'add_meal');
+    const toolName = tool && (tool.name || tool.action);
+    const isAddMeal = ['add_meal', 'addMeal', 'add_meals', 'addMeals'].includes(toolName);
+
+    // Normalise to [{ mealName, items }]: accepts the multi-meal and the older single-meal shape,
+    // and merges repeated meal names so one call never creates two "Lunch" meals.
+    const requestedMeals = () => {
+      const list = Array.isArray(tool.params?.meals) ? tool.params.meals : [tool.params || {}];
+      const byName = new Map();
+      for (const m of list) {
+        const wanted = String(m?.mealName || '').toLowerCase();
+        const mealName = Object.keys(MEAL_ICONS).find((k) => k.toLowerCase() === wanted) || 'Snack';
+        const items = Array.isArray(m?.items) ? m.items : [];
+        byName.set(mealName, [...(byName.get(mealName) || []), ...items]);
+      }
+      return [...byName].map(([mealName, items]) => ({ mealName, items }));
+    };
 
     if (!parsed) {
-      finalReply = "Sorry, I couldn't process that. Could you rephrase?";
+      finalReply = choice?.finish_reason === 'length'
+        ? "That was too much to add in one go. Try asking for fewer meals at a time."
+        : "Sorry, I couldn't process that. Could you rephrase?";
     } else if (!isAddMeal) {
       finalReply = modelText || "Sorry, I didn't catch that. Could you rephrase?";
     } else {
-      const wanted = String(tool.params?.mealName || '').toLowerCase();
-      const mealName = Object.keys(MEAL_ICONS).find((m) => m.toLowerCase() === wanted) || 'Snack';
-      try {
-        const meal = await executeAddMeal(userId, localDate, mealName, tool.params?.items, log);
-        const lead = modelText && !/\d/.test(modelText) ? `${modelText}\n\n` : ''; // drop model text if it has numbers
-        finalReply = lead + [
-          `Added to ${meal.name}:`,
-          ...meal.items.map((i) => `• ${i.name} (${i.quantity} ${i.unit}) — ${i.macros.calories} kcal`),
-          '',
-          `Total: ${meal.macros.calories} kcal | ${meal.macros.protein}g protein | ${meal.macros.carbs}g carbs | ${meal.macros.fat}g fat`,
-        ].join('\n');
-        action = { type: 'meal_added', meal };
-      } catch (e) {
-        log('tool_failed', { error: e.message });
-        finalReply = "I couldn't save that meal just now. Please try again, or add it manually in the app.";
+      const saved = [], failed = [];
+      for (const { mealName, items } of requestedMeals()) {
+        try {
+          saved.push(await executeAddMeal(userId, localDate, mealName, items, log));
+        } catch (e) {
+          log('tool_failed', { mealName, error: e.message });
+          failed.push(mealName);
+        }
+      }
+      if (!saved.length) {
+        finalReply = "I couldn't save that just now. Please try again, or add it manually in the app.";
         action = { type: 'meal_add_failed' };
+      } else {
+        const lead = modelText && !/\d/.test(modelText) ? `${modelText}\n\n` : ''; // drop model text if it has numbers
+        const blocks = saved.map((meal) => [
+          `Added to ${meal.name}:`,
+          ...meal.items.map((i) => `• ${i.name} (${i.servingSize} ${i.servingUnit}) — ${i.macros.calories} kcal`),
+          `${meal.name} total: ${meal.macros.calories} kcal | ${meal.macros.protein}g protein | ${meal.macros.carbs}g carbs | ${meal.macros.fat}g fat`,
+        ].join('\n'));
+        const add = (k) => saved.reduce((t, m) => t + m.macros[k], 0);
+        const dayTotal = saved.length > 1
+          ? [`\nAll ${saved.length} meals: ${Math.round(add('calories'))} kcal | ${r1(add('protein'))}g protein | ${r1(add('carbs'))}g carbs | ${r1(add('fat'))}g fat`]
+          : [];
+        const failNote = failed.length ? [`\nI couldn't save ${failed.join(', ')}. Please try that again.`] : [];
+        finalReply = lead + [blocks.join('\n\n'), ...dayTotal, ...failNote].join('\n');
+        action = { type: 'meals_added', date: localDate, meals: saved };
       }
     }
 
