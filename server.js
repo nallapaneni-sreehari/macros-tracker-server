@@ -21,7 +21,11 @@ console.info('DNS servers:', dns.getServers());
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+// Food photos are sent as base64 JSON, so only the scan route gets a large body limit
+const jsonDefault = express.json();
+const jsonLarge = express.json({ limit: '8mb' });
+const LARGE_BODY_ROUTES = new Set(['/api/ai/scan-food']);
+app.use((req, res, next) => (LARGE_BODY_ROUTES.has(req.path) ? jsonLarge : jsonDefault)(req, res, next));
 
 // ── Request logger ──
 app.use((req, res, next) => {
@@ -30,7 +34,8 @@ app.use((req, res, next) => {
 
   // Mask sensitive fields before logging
   const safeBody = body && Object.keys(body).length
-    ? JSON.stringify({ ...body, otp: body.otp ? '***' : undefined, email: body.email ? body.email.replace(/(?<=.{3}).(?=.*@)/g, '*') : undefined })
+    ? JSON.stringify({ ...body, otp: body.otp ? '***' : undefined, email: body.email ? body.email.replace(/(?<=.{3}).(?=.*@)/g, '*') : undefined,
+        image: typeof body.image === 'string' ? `[image ${Math.round(body.image.length / 1024)} KB]` : undefined })
     : '';
 
   res.on('finish', () => {
@@ -300,6 +305,92 @@ const toNum = (v) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 const r1 = (n) => Math.round(n * 10) / 10;
+
+// ── Scan food: photo → food items with portions and macros ──
+const SCAN_PROMPT = `You are a nutrition expert looking at a photo of a meal. Identify every distinct food or drink and estimate the portion and macros of what is visible.
+
+Rules
+- One entry per food (two rotis = one entry "Roti" with portionCount 2). Ignore plates, cutlery, packaging and garnish too small to matter.
+- Estimate weight in grams (ml for drinks) from the plate and utensils for scale. Assume cooked weights; be accurate for Indian dishes.
+- Macros are for the whole visible portion, not per 100 g.
+- portionUnit is a natural unit: piece, cup, bowl, slice, glass, plate, tbsp or serving.
+- confidence 0-1: how sure you are of the food's identity.
+- box: where the food is in the photo, as [x, y, width, height] fractions of the image (0-1, origin top-left).
+- dish: a short name for the whole meal, e.g. "South Indian lunch".
+- If you cannot see any food, return found=false, items=[] and reason: "dark", "blurry" or "no_food".
+
+Return ONE JSON object only, in this shape (values are placeholders: estimate every number from the photo):
+{ "found": true, "dish": "<short meal name>", "reason": null,
+  "items": [ { "name": "<food>", "portionCount": <number>, "portionUnit": "<unit>", "grams": <number>, "unit": "g" or "ml",
+    "calories": <number>, "protein": <g>, "carbs": <g>, "fat": <g>, "fiber": <g>, "sugar": <g>, "sodium": <mg>,
+    "confidence": <0-1>, "box": [<x>, <y>, <w>, <h>] } ] }`;
+
+app.post('/api/ai/scan-food', async (req, res) => {
+  const t0 = Date.now();
+  const { image, note } = req.body || {};
+  if (typeof image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(image)) {
+    return res.status(400).json({ error: 'image must be a base64 data URL (jpeg, png or webp)' });
+  }
+  if (image.length > 7 * 1024 * 1024) {
+    return res.status(413).json({ error: 'Image is too large' });
+  }
+  try {
+    const userText = 'What food is in this photo?' + (typeof note === 'string' && note.trim() ? ` Note from the user: ${note.trim().slice(0, 300)}` : '');
+    const aiRes = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENAI_API_KEY}` },
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        temperature: 0.1,
+        max_tokens: 2000,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SCAN_PROMPT },
+          { role: 'user', content: [{ type: 'text', text: userText }, { type: 'image_url', image_url: { url: image, detail: 'high' } }] },
+        ],
+      }),
+    });
+    if (!aiRes.ok) {
+      const details = (await aiRes.text()).slice(0, 300);
+      console.error('[SCAN] OpenAI error', aiRes.status, details);
+      // 400 from OpenAI here means it could not read the image itself
+      if (aiRes.status === 400 && /image/i.test(details)) return res.status(422).json({ error: 'Could not read the photo' });
+      return res.status(502).json({ error: 'Food recognition is unavailable right now' });
+    }
+    const data = await aiRes.json();
+    let parsed = {};
+    try { parsed = JSON.parse(data.choices?.[0]?.message?.content || '{}'); } catch { /* handled below */ }
+
+    const clamp01 = (n) => Math.min(1, Math.max(0, Number(n) || 0));
+    const items = (Array.isArray(parsed.items) ? parsed.items : [])
+      .filter((i) => i && typeof i.name === 'string' && i.name.trim())
+      .slice(0, 15)
+      .map((i) => {
+        const box = Array.isArray(i.box) && i.box.length === 4 ? i.box.map(clamp01) : null;
+        return {
+          name: i.name.trim().slice(0, 60),
+          portionCount: toNum(i.portionCount) || 1,
+          portionUnit: typeof i.portionUnit === 'string' && i.portionUnit.trim() ? i.portionUnit.trim().slice(0, 20) : 'serving',
+          grams: Math.round(toNum(i.grams)) || 100,
+          unit: i.unit === 'ml' ? 'ml' : 'g',
+          macros: {
+            calories: Math.round(toNum(i.calories)), protein: r1(toNum(i.protein)), carbs: r1(toNum(i.carbs)),
+            fat: r1(toNum(i.fat)), fiber: r1(toNum(i.fiber)), sugar: r1(toNum(i.sugar)), sodium: Math.round(toNum(i.sodium)),
+          },
+          confidence: i.confidence == null ? 0.8 : clamp01(i.confidence),
+          box,
+        };
+      });
+    const reason = items.length ? null : (['dark', 'blurry', 'no_food'].includes(parsed.reason) ? parsed.reason : 'no_food');
+    console.log(`[SCAN] ${req.authUserId} items=${items.length} reason=${reason} ${Date.now() - t0}ms usage=${JSON.stringify(data.usage || {})}`);
+    res.json({ dish: typeof parsed.dish === 'string' ? parsed.dish.slice(0, 60) : null, items, reason });
+  } catch (err) {
+    console.error('[SCAN] failed', err.message);
+    const timeout = err.name === 'TimeoutError' || err.name === 'AbortError';
+    res.status(timeout ? 504 : 500).json({ error: timeout ? 'Scanning took too long' : 'Scan failed' });
+  }
+});
 const genId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 
