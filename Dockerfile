@@ -6,6 +6,7 @@ COPY macros-tracker-server/package.json macros-tracker-server/package-lock.json*
 RUN npm ci --omit=dev
 
 COPY macros-tracker-server/server.js ./
+COPY macros-tracker-server/seed-data.js ./
 COPY macros-tracker-server/views/ ./views/
 COPY macros-tracker-server/templates/ ./templates/
 COPY www-web/ ./www/

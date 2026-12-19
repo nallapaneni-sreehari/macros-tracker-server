@@ -1,5 +1,8 @@
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
+const crypto = require('crypto');
+const { seedSampleData, MAX_DAYS: SEED_MAX_DAYS } = require('./seed-data');
 const path = require('path');
 const { MongoClient } = require('mongodb');
 const nodemailer = require('nodemailer');
@@ -21,6 +24,7 @@ console.info('DNS servers:', dns.getServers());
 
 const app = express();
 app.use(cors());
+app.use(compression()); // gzip JSON: day logs shrink ~5-10x
 // Food photos are sent as base64 JSON, so only the scan route gets a large body limit
 const jsonDefault = express.json();
 const jsonLarge = express.json({ limit: '8mb' });
@@ -52,7 +56,7 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
   throw new Error('JWT_SECRET is required in the server environment');
 }
-const DB_NAME = 'macro_tracker';
+const DB_NAME = process.env.DB_NAME || 'macro_tracker';
 const COLLECTION = 'kv_store';
 const OTP_COLLECTION = 'otp_store';
 const CHAT_COLLECTION = 'chat_store';
@@ -238,6 +242,7 @@ function requireAuth(req, res, next) {
 
 app.use('/api/ai', requireAuth);
 app.use('/api/storage', requireAuth);
+app.use('/api/logs', requireAuth);
 app.use('/api/conversations', requireAuth);
 
 // GET /api/auth/me — validate the current JWT and return the authenticated identity
@@ -422,7 +427,7 @@ async function executeAddMeal(userId, localDate, mealName, rawItems, log) {
   const key = `${userId}:daily_log_${localDate}`;
   await db.collection(COLLECTION).updateOne(
     { key },
-    { $push: { 'value.meals': meal }, $setOnInsert: { userId, 'value.date': localDate, 'value.waterIntake': 0 } },
+    { $push: { 'value.meals': meal }, $unset: { summary: '' }, $setOnInsert: { userId, 'value.date': localDate, 'value.waterIntake': 0 } },
     { upsert: true },
   ); // atomic push: no read-modify-write race
   log('meal_saved', { key, mealId: meal.id, macros });
@@ -701,8 +706,6 @@ app.get('/api/storage/:userId/:key', async (req, res) => {
   try {
     const compositeKey = `${req.authUserId}:${req.params.key}`;
     const doc = await db.collection(COLLECTION).findOne({ key: compositeKey });
-    const found = doc && doc.value !== null && doc.value !== undefined;
-    console.log(`[STORAGE] GET ${compositeKey} → ${found ? 'hit' : 'miss'}`);
     res.json({ value: doc ? doc.value : null });
   } catch (err) {
     console.error(`[STORAGE] GET error for ${req.authUserId}:${req.params.key}:`, err.message);
@@ -714,11 +717,9 @@ app.get('/api/storage/:userId/:key', async (req, res) => {
 app.put('/api/storage/:userId/:key', async (req, res) => {
   try {
     const compositeKey = `${req.authUserId}:${req.params.key}`;
-    await db.collection(COLLECTION).updateOne(
-      { key: compositeKey },
-      { $set: { key: compositeKey, userId: req.authUserId, value: req.body.value } },
-      { upsert: true }
-    );
+    const set = { key: compositeKey, userId: req.authUserId, value: req.body.value };
+    if (req.params.key.startsWith(LOG_PREFIX)) set.summary = daySummary(req.body.value);
+    await db.collection(COLLECTION).updateOne({ key: compositeKey }, { $set: set }, { upsert: true });
     console.log(`[STORAGE] PUT ${compositeKey} → ok`);
     res.json({ success: true });
   } catch (err) {
@@ -740,15 +741,171 @@ app.delete('/api/storage/:userId/:key', async (req, res) => {
   }
 });
 
+// DELETE /api/storage/:userId — delete ALL of the user's stored data in one go
+// (meals, history, goals, profile, settings, templates). Used by Settings → Delete all data.
+app.delete('/api/storage/:userId', async (req, res) => {
+  try {
+    const prefix = `${req.authUserId}:`;
+    const result = await db.collection(COLLECTION).deleteMany({
+      key: { $regex: `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` },
+    });
+    console.log(`[STORAGE] DELETE ALL ${req.authUserId} → ${result.deletedCount} keys`);
+    res.json({ success: true, deleted: result.deletedCount });
+  } catch (err) {
+    console.error(`[STORAGE] DELETE ALL error for ${req.authUserId}:`, err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/storage/:userId — get all keys for a user
+// GET /api/storage/:userId?values=1 — all keys AND their values in one reply (Settings → Export)
 app.get('/api/storage/:userId', async (req, res) => {
   try {
     const prefix = `${req.authUserId}:`;
+    const withValues = req.query.values === '1' || req.query.values === 'true';
     const docs = await db.collection(COLLECTION)
-      .find({ key: { $regex: `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` } }, { projection: { key: 1, _id: 0 } })
+      .find({ key: { $regex: `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` } }, { projection: withValues ? { key: 1, value: 1, _id: 0 } : { key: 1, _id: 0 } })
+      .sort({ key: 1 })
       .toArray();
-    res.json({ keys: docs.map(d => d.key.replace(prefix, '')) });
+    const keys = docs.map(d => d.key.slice(prefix.length));
+    if (!withValues) return res.json({ keys });
+    const data = {};
+    docs.forEach((d, i) => { data[keys[i]] = d.value; });
+    res.json({ keys, data });
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Day logs in bulk (History and Trends) ──
+
+const LOG_PREFIX = 'daily_log_';
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A day's totals, summed the same way as the app's calculateDailyMacros. */
+function daySummary(log) {
+  const t = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, water: 0, meals: 0, items: 0 };
+  if (!log || !Array.isArray(log.meals)) return t;
+  for (const meal of log.meals) {
+    const items = Array.isArray(meal?.items) ? meal.items : [];
+    if (items.length) t.meals++;
+    for (const item of items) {
+      const m = item?.macros || {};
+      t.calories += Number(m.calories) || 0;
+      t.protein += Number(m.protein) || 0;
+      t.carbs += Number(m.carbs) || 0;
+      t.fat += Number(m.fat) || 0;
+      t.fiber += Number(m.fiber) || 0;
+      t.items++;
+    }
+  }
+  t.water = Number(log.waterIntake) || 0;
+  return t;
+}
+
+/**
+ * GET /api/logs — many days in one request, newest first.
+ *   from, to   inclusive YYYY-MM-DD bounds (both optional)
+ *   before     exclusive upper bound, for paging back in time
+ *   limit      max days (1-400); the reply says `more` when older days exist
+ *   fields     'summary' for totals only (Trends), otherwise full logs (History)
+ * One indexed range scan on `key`, instead of one request per day.
+ */
+app.get('/api/logs', async (req, res) => {
+  try {
+    const { from, to, before, fields } = req.query;
+    for (const v of [from, to, before]) {
+      if (v !== undefined && !DATE_RE.test(String(v))) return res.status(400).json({ error: 'Dates must be YYYY-MM-DD' });
+    }
+    const limit = req.query.limit === undefined ? 0 : Math.min(400, Math.max(1, parseInt(req.query.limit, 10) || 0));
+    const prefix = `${req.authUserId}:${LOG_PREFIX}`;
+    const range = { $gte: prefix + (from || '0000-00-00') };
+    if (before && (!to || before <= to)) range.$lt = prefix + before; // the tighter upper bound wins
+    else range.$lte = prefix + (to || '9999-12-31');
+
+    const summaryOnly = fields === 'summary';
+    const col = db.collection(COLLECTION);
+    let cursor = col.find({ key: range }, { projection: summaryOnly ? { _id: 0, key: 1, summary: 1 } : { _id: 0, key: 1, value: 1 } }).sort({ key: -1 });
+    if (limit) cursor = cursor.limit(limit + 1);
+    let docs = await cursor.toArray();
+    const more = !!limit && docs.length > limit;
+    if (more) docs = docs.slice(0, limit);
+    const dateOf = (key) => key.slice(prefix.length);
+
+    if (!summaryOnly) {
+      return res.json({ days: docs.filter((d) => d.value).map((d) => ({ date: dateOf(d.key), log: d.value })), more });
+    }
+
+    // Older days (and days Milo just added to) have no stored totals yet: work them out once and save them.
+    const missing = docs.filter((d) => !d.summary).map((d) => d.key);
+    if (missing.length) {
+      const full = await col.find({ key: { $in: missing } }, { projection: { _id: 0, key: 1, value: 1 } }).toArray();
+      const byKey = new Map(full.map((d) => [d.key, daySummary(d.value)]));
+      docs.forEach((d) => { if (!d.summary) d.summary = byKey.get(d.key) || daySummary(null); });
+      await col.bulkWrite(full.map((d) => ({ updateOne: { filter: { key: d.key }, update: { $set: { summary: byKey.get(d.key) } } } })), { ordered: false });
+    }
+    res.json({ days: docs.map((d) => ({ date: dateOf(d.key), summary: d.summary })), more });
+  } catch (err) {
+    console.error(`[LOGS] error for ${req.authUserId}:`, err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Admin: sample data ──
+
+/** True when the request carries the server's SEED_API_KEY (constant-time compare). */
+function hasSeedKey(req) {
+  const expected = process.env.SEED_API_KEY || '';
+  const given = String(req.get('x-seed-key') || '');
+  console.log(`expected: ${expected} | given: ${given}`)
+  if (!expected || given.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
+
+/**
+ * POST /api/admin/seed-sample-data
+ * Fills a user's account with sample meals, for testing and demos: today and the
+ * (days - 1) days before it. Meals are sized to the user's calorie goal (2000 kcal
+ * if none is set). Days that already have a log are skipped, never overwritten.
+ * Seeded meal ids start with "sample-", so Settings → Sample data → Remove in the
+ * app clears them again.
+ *
+ * Protected by the X-Seed-Key header, which must equal SEED_API_KEY in the server's
+ * .env. Without SEED_API_KEY set, this endpoint answers 404 (switched off).
+ *
+ * Body (JSON):
+ *   email  string   the account to fill (required)
+ *   days   integer  1-365, how many days back from today, today included (required)
+ *
+ * Sample request:
+ *   curl -X POST https://macrostracker.iamsreehari.in/api/admin/seed-sample-data \
+ *     -H "Content-Type: application/json" \
+ *     -H "X-Seed-Key: <SEED_API_KEY from the server .env>" \
+ *     -d '{"email": "sam@example.com", "days": 30}'
+ *
+ * Sample response (200):
+ *   { "email": "sam@example.com", "from": "2026-11-20", "to": "2026-12-19",
+ *     "goal": 2260, "filled": 28, "skipped": ["2026-12-18", "2026-12-19"] }
+ *
+ * Errors: 400 bad email or days · 401 wrong or missing X-Seed-Key · 404 SEED_API_KEY not set.
+ */
+app.post('/api/admin/seed-sample-data', async (req, res) => {
+  if (!process.env.SEED_API_KEY) return res.status(404).json({ error: 'Not found' });
+  if (!hasSeedKey(req)) return res.status(401).json({ error: 'Invalid seed key' });
+
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const days = Number(req.body?.days);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'A valid email is required' });
+  if (!Number.isInteger(days) || days < 1 || days > SEED_MAX_DAYS) {
+    return res.status(400).json({ error: `days must be a whole number from 1 to ${SEED_MAX_DAYS}` });
+  }
+
+  try {
+    const result = await seedSampleData({ collection: db.collection(COLLECTION), daySummary, email, days });
+    console.log(`[SEED] ${email}: filled ${result.filled} of ${days} days (${result.from} → ${result.to})`);
+    res.json(result);
+  } catch (err) {
+    console.error(`[SEED] error for ${email}:`, err.message);
     res.status(500).json({ error: err.message });
   }
 });
