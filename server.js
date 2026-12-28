@@ -9,6 +9,8 @@ const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
 const { getOtpTemplate } = require('./templates/email-templates');
 require('dotenv').config({ path: __dirname + '/.env' });
+const { createNotifications } = require('./notifications');
+const { startScheduler } = require('./jobs/scheduler');
 
 // set custom dns
 const dns = require('dns');
@@ -28,7 +30,7 @@ app.use(compression()); // gzip JSON: day logs shrink ~5-10x
 // Food photos are sent as base64 JSON, so only the scan route gets a large body limit
 const jsonDefault = express.json();
 const jsonLarge = express.json({ limit: '8mb' });
-const LARGE_BODY_ROUTES = new Set(['/api/ai/scan-food']);
+const LARGE_BODY_ROUTES = new Set(['/api/ai/scan-food', '/api/ai/transcribe']);
 app.use((req, res, next) => (LARGE_BODY_ROUTES.has(req.path) ? jsonLarge : jsonDefault)(req, res, next));
 
 // ── Request logger ──
@@ -39,7 +41,9 @@ app.use((req, res, next) => {
   // Mask sensitive fields before logging
   const safeBody = body && Object.keys(body).length
     ? JSON.stringify({ ...body, otp: body.otp ? '***' : undefined, email: body.email ? body.email.replace(/(?<=.{3}).(?=.*@)/g, '*') : undefined,
-        image: typeof body.image === 'string' ? `[image ${Math.round(body.image.length / 1024)} KB]` : undefined })
+        image: typeof body.image === 'string' ? `[image ${Math.round(body.image.length / 1024)} KB]` : undefined,
+        audio: typeof body.audio === 'string' ? `[audio ${Math.round(body.audio.length / 1024)} KB]` : undefined,
+        token: body.token ? '***' : undefined })
     : '';
 
   res.on('finish', () => {
@@ -85,6 +89,7 @@ function healthCheck(req, res) {
 }
 
 let db;
+let push; // notifications: devices, delivery log, sender (see notifications/index.js)
 
 async function connectDB() {
   const client = new MongoClient(MONGO_URI);
@@ -98,6 +103,8 @@ async function connectDB() {
   // Index for feedback filtering by category and creation time
   await db.collection(FEEDBACK_COLLECTION).createIndex({ category: 1, createdAt: -1 });
   await db.collection(FEEDBACK_COLLECTION).createIndex({ createdAt: -1 });
+  push = createNotifications(db);
+  await push.ensureIndexes();
   console.log('Connected to MongoDB');
 }
 
@@ -244,6 +251,8 @@ app.use('/api/ai', requireAuth);
 app.use('/api/storage', requireAuth);
 app.use('/api/logs', requireAuth);
 app.use('/api/conversations', requireAuth);
+app.use('/api/journal', requireAuth);
+app.use('/api/push', requireAuth);
 
 // GET /api/auth/me — validate the current JWT and return the authenticated identity
 app.get('/api/auth/me', requireAuth, (req, res) => {
@@ -295,6 +304,130 @@ app.post('/api/ai/parse-recipe', async (req, res) => {
     res.json({ items });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Transcribe a voice recording (meal logging) ──
+// The phone's own recogniser often mishears food names ("dosa"); OpenAI's
+// transcription with a food word list gets them right, in English, Telugu,
+// Hindi or a mix.
+const TRANSCRIBE_MODEL = 'gpt-4o-transcribe';
+const TRANSCRIBE_PROMPT = 'Someone is saying what they ate, in Indian English, Telugu, Hindi or a mix of them. ' +
+  'Foods they often name: idli, dosa, masala dosa, rava dosa, pesarattu, upma, pongal, vada, medu vada, poori, puri, ' +
+  'sambar, rasam, coconut chutney, peanut chutney, tomato chutney, filter coffee, chai, tea, roti, chapati, phulka, ' +
+  'paratha, aloo paratha, dal, tadka dal, rice, curd rice, lemon rice, biryani, pulao, khichdi, poha, paneer, ' +
+  'chicken curry, egg curry, boiled eggs, omelette, raita, lassi, buttermilk, chaas, banana, apple, oats, whey protein.';
+const AUDIO_TYPES = { webm: 'webm', ogg: 'ogg', mp4: 'mp4', mpeg: 'mp3', wav: 'wav', 'x-m4a': 'm4a', aac: 'aac' };
+
+// POST /api/ai/transcribe — body { audio: base64, mime } → { text }
+app.post('/api/ai/transcribe', async (req, res) => {
+  const { audio, mime } = req.body || {};
+  if (typeof audio !== 'string' || !audio) return res.status(400).json({ error: 'Audio is required' });
+  const buf = Buffer.from(audio, 'base64');
+  if (buf.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'Recording is too long' });
+  if (buf.length < 800) return res.json({ text: '' });
+  const sub = String(mime || '').split(';')[0].split('/')[1] || 'webm';
+  const ext = AUDIO_TYPES[sub] || 'webm';
+  try {
+    const form = new FormData();
+    form.append('file', new Blob([buf], { type: `audio/${sub in AUDIO_TYPES ? sub : 'webm'}` }), `speech.${ext}`);
+    form.append('model', TRANSCRIBE_MODEL);
+    form.append('prompt', TRANSCRIBE_PROMPT);
+    form.append('response_format', 'json');
+    const r = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${OPENAI_API_KEY}` },
+      body: form,
+    });
+    if (!r.ok) {
+      console.error('[TRANSCRIBE] OpenAI error', r.status, (await r.text()).slice(0, 200));
+      return res.status(502).json({ error: 'Could not write that down right now' });
+    }
+    const data = await r.json();
+    res.json({ text: String(data.text || '').trim() });
+  } catch (err) {
+    console.error('[TRANSCRIBE] failed', err.message);
+    res.status(500).json({ error: 'Could not write that down right now' });
+  }
+});
+
+// ── Parse spoken / typed meal: "two idlis with sambar and a filter coffee" → items ──
+// Unlike parse-recipe, each item says which words it came from (phrase), so the
+// app can highlight them, and vague amounts come back flagged with options.
+const SPOKEN_PROMPT = `You turn what someone said or typed about a meal into food items with portions and macros.
+The text may be English, Telugu, Hindi or a mix, and often comes from speech recognition, so expect misheard words: use the most likely food.
+
+Rules
+- One entry per food or drink, including sides, curries, chutneys and drinks: "two idlis with sambar" is two entries, Idli (words "two idlis") and Sambar (words "sambar").
+- w: the exact words in the text for this food, including its amount words ("two idlis", "half a plate of upma"), copied character for character in the same script and spelling.
+- n: short English name ("Idli", "Filter coffee", "Chicken biryani").
+- q and u: the amount as said. "half a plate" is q 0.5, u "plate"; "a cup" is 1 cup; "200 grams" is 200 g. u is one of piece, cup, bowl, katori, glass, plate, slice, tbsp, tsp, serving, g, ml.
+- g: total weight of that amount in grams (ml for drinks); ml: 1 for drinks.
+- No amount said: assume one normal Indian household serving. Tea and coffee (chai, filter coffee) come with milk and sugar unless they say black or no sugar.
+- Macros for the whole amount: kcal, p protein, c carbs, f fat, fb fiber, su sugar (grams), na sodium (mg). Be accurate for Indian food.
+- opt, only when the amount is vague ("some rice", "half a plate", "a bowl of dal") or the food is unclear: 3 amounts they may have meant, as [label, factor] pairs, e.g. [["¼ plate", 0.5], ["½ plate", 1], ["1 plate", 2]]. factor scales g and macros; the factor 1 option is exactly the amount you used.
+- meal: "Breakfast", "Lunch", "Snack" or "Dinner" if the text says which meal, else null.
+- Ignore words that are not food ("I had", "today", "it was tasty"). No food: items [].
+
+Return ONE compact JSON object only, e.g.
+{"meal":null,"items":[{"n":"Idli","w":"two idlis","q":2,"u":"piece","g":80,"kcal":116,"p":4,"c":24,"f":0.4,"fb":1,"su":0,"na":130},{"n":"Upma","w":"half a plate of upma","q":0.5,"u":"plate","g":150,"kcal":200,"p":5,"c":30,"f":7,"fb":2,"su":2,"na":400,"opt":[["¼ plate",0.5],["½ plate",1],["1 plate",2]]}]}`;
+
+const SPOKEN_MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
+
+// POST /api/ai/parse-spoken — body { text } → { meal, items } (see SPOKEN_PROMPT)
+app.post('/api/ai/parse-spoken', async (req, res) => {
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1000) : '';
+  if (!text) return res.status(400).json({ error: 'Text is required' });
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENAI_API_KEY}` },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SPOKEN_PROMPT },
+          { role: 'user', content: text },
+        ],
+      }),
+    });
+    if (!response.ok) {
+      console.error("[SPOKEN] OpenAI error", response.status);
+      return res.status(502).json({ error: 'Could not work out the food right now' });
+    }
+    const data = await response.json();
+    const raw = JSON.parse(data.choices?.[0]?.message?.content || '{}');
+    const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
+    const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 20).map((it) => {
+      // The model answers in short keys (faster); the app gets the full names.
+      const options = (Array.isArray(it.opt) ? it.opt : [])
+        .filter((o) => Array.isArray(o) && typeof o[0] === 'string' && num(o[1]) > 0 && num(o[1]) <= 10)
+        .slice(0, 4)
+        .map(([label, factor]) => ({ label: label.slice(0, 24), factor: Math.round(num(factor) * 100) / 100 }));
+      return {
+        name: String(it.n || 'Food').slice(0, 60),
+        phrase: typeof it.w === 'string' ? it.w.slice(0, 120) : '',
+        portionCount: num(it.q) || 1,
+        portionUnit: String(it.u || 'serving').slice(0, 16),
+        grams: Math.round(num(it.g)),
+        unit: it.ml || it.u === 'ml' || it.u === 'glass' ? 'ml' : 'g',
+        calories: Math.round(num(it.kcal)),
+        protein: r1(num(it.p)),
+        carbs: r1(num(it.c)),
+        fat: r1(num(it.f)),
+        fiber: r1(num(it.fb)),
+        sugar: r1(num(it.su)),
+        sodium: Math.round(num(it.na)),
+        unsure: options.length > 0,
+        options,
+      };
+    }).filter((it) => it.calories > 0 || it.grams > 0);
+    const meal = SPOKEN_MEALS.includes(raw.meal) ? raw.meal : null;
+    res.json({ meal, items });
+  } catch (err) {
+    console.error("[SPOKEN] failed", err.message);
+    res.status(500).json({ error: 'Could not work out the food right now' });
   }
 });
 
@@ -749,6 +882,7 @@ app.delete('/api/storage/:userId', async (req, res) => {
     const result = await db.collection(COLLECTION).deleteMany({
       key: { $regex: `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` },
     });
+    await push.removeUser(req.authUserId); // phones and notification history too
     console.log(`[STORAGE] DELETE ALL ${req.authUserId} → ${result.deletedCount} keys`);
     res.json({ success: true, deleted: result.deletedCount });
   } catch (err) {
@@ -851,13 +985,64 @@ app.get('/api/logs', async (req, res) => {
   }
 });
 
+// ── Journal: notes about the day ──
+// Each day's notes are stored like any other value, under the key journal_YYYY-MM-DD
+// (an array of notes), so saving, export and "delete all data" go through /api/storage.
+
+const JOURNAL_PREFIX = 'journal_';
+
+/**
+ * GET /api/journal — days with notes, newest first, each with that day's food totals.
+ *   before  exclusive YYYY-MM-DD upper bound, for paging back in time
+ *   limit   max days (1-100, default 30); the reply says `more` when older days exist
+ * → { days: [{ date, entries: [...], food: { calories, protein } | null }], more }
+ */
+app.get('/api/journal', async (req, res) => {
+  try {
+    const { before } = req.query;
+    if (before !== undefined && !DATE_RE.test(String(before))) return res.status(400).json({ error: 'Dates must be YYYY-MM-DD' });
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 30));
+    const prefix = `${req.authUserId}:${JOURNAL_PREFIX}`;
+    const range = { $gte: prefix + '0000-00-00' };
+    if (before) range.$lt = prefix + before;
+    else range.$lte = prefix + '9999-12-31';
+
+    const col = db.collection(COLLECTION);
+    let docs = await col.find({ key: range }, { projection: { _id: 0, key: 1, value: 1 } }).sort({ key: -1 }).limit(limit + 1).toArray();
+    const more = docs.length > limit;
+    if (more) docs = docs.slice(0, limit);
+    const days = docs
+      .filter((d) => Array.isArray(d.value) && d.value.length)
+      .map((d) => ({ date: d.key.slice(prefix.length), entries: d.value }));
+
+    // The food eaten on those days: stored totals, or worked out from the log when there are none yet.
+    const logPrefix = `${req.authUserId}:${LOG_PREFIX}`;
+    const logs = days.length
+      ? await col.find({ key: { $in: days.map((d) => logPrefix + d.date) } }, { projection: { _id: 0, key: 1, summary: 1 } }).toArray()
+      : [];
+    const totals = new Map(logs.filter((l) => l.summary).map((l) => [l.key, l.summary]));
+    const missing = logs.filter((l) => !l.summary).map((l) => l.key);
+    if (missing.length) {
+      const full = await col.find({ key: { $in: missing } }, { projection: { _id: 0, key: 1, value: 1 } }).toArray();
+      full.forEach((l) => totals.set(l.key, daySummary(l.value)));
+    }
+    days.forEach((d) => {
+      const t = totals.get(logPrefix + d.date);
+      d.food = t && t.items ? { calories: Math.round(t.calories), protein: Math.round(t.protein) } : null;
+    });
+    res.json({ days, more });
+  } catch (err) {
+    console.error(`[JOURNAL] error for ${req.authUserId}:`, err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── Admin: sample data ──
 
 /** True when the request carries the server's SEED_API_KEY (constant-time compare). */
 function hasSeedKey(req) {
   const expected = process.env.SEED_API_KEY || '';
   const given = String(req.get('x-seed-key') || '');
-  console.log(`expected: ${expected} | given: ${given}`)
   if (!expected || given.length !== expected.length) return false;
   return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
 }
@@ -910,10 +1095,54 @@ app.post('/api/admin/seed-sample-data', async (req, res) => {
   }
 });
 
+// ── Push notifications ──
+// The routes only look after phones; what gets sent and when lives in jobs/ (see jobs/index.js).
+
+/** POST /api/push/devices {token, platform, timeZone, appVersion, locale} — the app calls this on every start. */
+app.post('/api/push/devices', async (req, res) => {
+  try {
+    const { token, platform, timeZone, appVersion, locale } = req.body || {};
+    await push.devices.register(req.authUserId, { token, platform, timeZone, appVersion, locale });
+    res.json({ success: true, live: push.live });
+  } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
+    console.error('[PUSH] register error:', err.message);
+    res.status(500).json({ error: 'Could not register this device' });
+  }
+});
+
+/** DELETE /api/push/devices {token} — sign out, or notifications turned off. Token in the body, not the URL, so it stays out of logs. */
+app.delete('/api/push/devices', async (req, res) => {
+  try {
+    const token = req.body?.token;
+    if (typeof token !== 'string' || !token) return res.status(400).json({ error: 'token is required' });
+    const removed = await push.devices.unregister(req.authUserId, token);
+    res.json({ success: true, removed });
+  } catch (err) {
+    console.error('[PUSH] unregister error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/** POST /api/push/test — one test notification to the user's phones (at most one a minute). */
+app.post('/api/push/test', async (req, res) => {
+  try {
+    const prefs = await push.prefs.forUser(req.authUserId);
+    const minute = Math.floor(Date.now() / 60000);
+    const result = await push.notifier.notifyUser(req.authUserId, push.templates.test({ name: prefs.name }), { prefs, force: true, dedupeKey: `test:${minute}` });
+    const code = { sent: 200, 'no-devices': 404, duplicate: 429 }[result.status] || 502;
+    res.status(code).json({ ...result, live: push.live });
+  } catch (err) {
+    console.error('[PUSH] test error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 
 connectDB().then(() => {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  if (process.env.PUSH_SCHEDULER === 'on') startScheduler(push);
 }).catch(err => {
   console.error('Failed to connect to MongoDB:', err);
   process.exit(1);
