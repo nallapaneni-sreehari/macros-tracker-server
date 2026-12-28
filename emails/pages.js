@@ -9,7 +9,7 @@ const { esc } = require('./templates');
 
 const NAMES = {
   weekly: { title: 'Weekly report', sub: 'Your week in numbers, Monday mornings' },
-  nudges: { title: 'We miss you', sub: 'A note from Milo after 5 quiet days, at most once a month' },
+  nudges: { title: 'We miss you', sub: 'A few notes from Milo when you go quiet, then he stops' },
 };
 
 function page(title, inner) {

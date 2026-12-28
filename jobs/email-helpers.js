@@ -21,6 +21,44 @@ async function usersWithLogsOn(kv, dates) {
   return new Set(docs.map((d) => d.key.slice(0, d.key.indexOf(`:${LOG_PREFIX}`))).filter((u) => EMAIL_RE.test(u)));
 }
 
+/** Everyone with an account: anyone with something stored (keys are "<email>:<name>"). */
+async function allUserIds(kv) {
+  const docs = await kv.find({}, { projection: { _id: 0, key: 1 } }).toArray();
+  const ids = new Set();
+  docs.forEach((d) => {
+    const u = String(d.key || '').slice(0, String(d.key || '').indexOf(':'));
+    if (EMAIL_RE.test(u)) ids.add(u.toLowerCase());
+  });
+  return ids;
+}
+
+const hasWater = (log) => Number(log?.waterIntake) > 0;
+
+/**
+ * When the user last did anything: the latest day with food or water logged.
+ * → { lastActive: 'YYYY-MM-DD' | null, everFood: bool, firstSeen: 'YYYY-MM-DD' }
+ * firstSeen is when their first value was stored (the sign-up, near enough).
+ */
+async function activityOf(kv, userId) {
+  const prefix = `${userId}:${LOG_PREFIX}`;
+  const logs = await kv
+    .find({ key: { $gte: prefix, $lt: `${prefix}\uffff` } }, { projection: { _id: 0, key: 1, value: 1 } })
+    .sort({ key: -1 })
+    .limit(2000)
+    .toArray();
+  let lastActive = null;
+  let everFood = false;
+  for (const d of logs) {
+    const food = hasFood(d.value);
+    if (!lastActive && (food || hasWater(d.value))) lastActive = d.key.slice(prefix.length);
+    if (food) { everFood = true; if (lastActive) break; }
+  }
+  const esc = `${userId}:`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const first = await kv.find({ key: { $regex: `^${esc}` } }, { projection: { _id: 1 } }).sort({ _id: 1 }).limit(1).next();
+  const firstSeen = first ? first._id.getTimestamp().toISOString().slice(0, 10) : null;
+  return { lastActive, everFood, firstSeen };
+}
+
 /** One user's day logs from `from` to `to` (inclusive) → { date: log } */
 async function logsBetween(kv, userId, from, to) {
   const prefix = `${userId}:${LOG_PREFIX}`;
@@ -49,4 +87,4 @@ function isDemo(userId, env = process.env) {
 
 const hasFood = (log) => (log?.meals || []).some((m) => Array.isArray(m?.items) && m.items.length);
 
-module.exports = { usersWithLogsOn, logsBetween, timeZoneOf, goalsOf, isDemo, hasFood };
+module.exports = { usersWithLogsOn, allUserIds, activityOf, logsBetween, timeZoneOf, goalsOf, isDemo, hasFood };

@@ -7,6 +7,7 @@ const path = require('path');
 const { MongoClient } = require('mongodb');
 const jwt = require('jsonwebtoken');
 const { daySummary } = require('./lib/day-summary');
+const { createAppRelease } = require('./lib/app-release');
 require('dotenv').config({ path: __dirname + '/.env' });
 const { createNotifications } = require('./notifications');
 const { startScheduler } = require('./jobs/scheduler');
@@ -121,6 +122,16 @@ app.get('/web-app/*', (req, res) => {
 
 // GET /api/health — simple health check endpoint
 app.get('/api/health', healthCheck);
+
+// GET /api/app/latest — the newest Android app (latest published GitHub release), for the
+// in-app update page. 204 when nothing is published. No sign-in needed. See lib/app-release.js.
+const appRelease = createAppRelease();
+app.get('/api/app/latest', async (req, res) => {
+  const rel = await appRelease.latest();
+  res.set('Cache-Control', 'public, max-age=600');
+  if (!rel) return res.status(204).end();
+  res.json(rel);
+});
 
 // Demo account for Google Play / app store reviewers
 const DEMO_EMAIL = (process.env.DEMO_EMAIL || '').trim().toLowerCase();

@@ -28,7 +28,7 @@ const JOBS = {
   },
   'miss-you': {
     everyMinutes: 60,
-    description: '"We miss you" email after 5 days with nothing logged, in the evening, at most once a month',
+    description: '"We miss you" win-back emails for quiet users (after 5 quiet days, then 9, 16 and 30 days apart; 4 at most), in the evening',
     run: runMissYou,
   },
 };

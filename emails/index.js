@@ -67,6 +67,7 @@ function createEmails(db, { env = process.env, logger = console, transport } = {
     async ensureIndexes() {
       await log.createIndex({ dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $type: 'string' } } });
       await log.createIndex({ userId: 1, kind: 1, sentAt: -1 });
+      await log.createIndex({ userId: 1, kind: 1, spell: 1 }, { partialFilterExpression: { spell: { $type: 'string' } } });
     },
 
     /** When this kind of email last went to this user (null if never). */
@@ -75,20 +76,26 @@ function createEmails(db, { env = process.env, logger = console, transport } = {
       return doc ? doc.sentAt : null;
     },
 
+    /** Emails of this kind already sent in one spell (the win-back series), oldest first. */
+    sentInSpell(userId, kind, spell) {
+      return log.find({ userId, kind, spell, status: 'sent' }, { projection: { _id: 0, sentAt: 1, stage: 1 } }).sort({ sentAt: 1 }).toArray();
+    },
+
     /**
      * Send one email.
      * @param to      the address (= the user id)
      * @param message a template's { subject, preheader, html, text }
      * @param kind    'sign-in' | 'welcome' | 'weekly' | 'miss-you'
      * @param dedupeKey  at most one email per key, ever
+     * @param meta     extra fields kept in email_log (e.g. { spell, stage })
      * @returns { status: 'sent' | 'duplicate' | 'dry-run' | 'failed', error? }
      */
-    async send(to, message, { kind, dedupeKey, dryRun = false } = {}) {
+    async send(to, message, { kind, dedupeKey, meta = {}, dryRun = false } = {}) {
       if (dryRun) return { status: 'dry-run', to, subject: message.subject };
       const userId = String(to).toLowerCase();
       if (dedupeKey) {
         try {
-          await log.insertOne({ dedupeKey, userId, kind, status: 'sending', createdAt: new Date() });
+          await log.insertOne({ ...meta, dedupeKey, userId, kind, status: 'sending', createdAt: new Date() });
         } catch (err) {
           if (err.code === 11000) return { status: 'duplicate' };
           throw err;
@@ -101,7 +108,7 @@ function createEmails(db, { env = process.env, logger = console, transport } = {
       }
       try {
         const r = await t.send({ from, to: userId, subject: message.subject, html: message.html, text: message.text, headers });
-        const doc = { userId, kind, status: 'sent', subject: message.subject, sentAt: new Date(), messageId: r.id };
+        const doc = { ...meta, userId, kind, status: 'sent', subject: message.subject, sentAt: new Date(), messageId: r.id };
         if (dedupeKey) await log.updateOne({ dedupeKey }, { $set: doc });
         else if (kind !== 'sign-in') await log.insertOne(doc); // codes aren't kept
         return { status: 'sent' };

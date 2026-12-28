@@ -202,28 +202,116 @@ ${button('See your week', links.week)}`;
   };
 }
 
-// ── We miss you ──
+// ── We miss you (a win-back series, jobs/miss-you.js) ──
 
-function missYou({ name, days, goals, links }) {
-  const subject = name ? `It's been ${days} days, ${name}` : `It's been ${days} days`;
-  const preheader = 'No catching up needed. One meal is all it takes.';
+/** Three soft tiles in a row: a green word on top, a short label under it. */
+function tiles(items) {
+  const cell = ([top, label]) => `<td width="33%" style="padding:0 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td class="soft" bgcolor="${C.soft}" align="center" style="background:${C.soft};border-radius:14px;padding:14px 4px">
+<div style="font-family:${FONT};font-size:15px;font-weight:800;color:${C.green}">${esc(top)}</div>
+<div class="t" style="font-family:${FONT};font-size:12.5px;font-weight:700;color:${C.ink};margin-top:4px">${esc(label)}</div>
+</td></tr></table></td>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px"><tr>${items.map(cell).join('')}</tr></table>`;
+}
+
+/**
+ * What each email of the series says. `stage` is 1–4 (4 = Milo's last note);
+ * `variant` is 'first-meal' (never logged food), 'long' (quiet for over a month) or 'recent'.
+ */
+function missYouCopy({ name, days, goal, variant, stage }) {
+  const hi = (s, end = '') => (name ? `${s}, ${name}${end}` : `${s}${end}`);
+  if (stage >= 4) {
+    return {
+      subject: hi('Should I stop writing', '?'),
+      preheader: "This is my last note. I won't email again unless you come back.",
+      hero: { title: 'My last note', sub: "I won't email again unless you come back.", mood: 'happy' },
+      lines: ['No hard feelings. Whenever you want to start again, your goals and history will be right where you left them.', 'One meal is all it takes.'],
+      button: 'Come back to MacroTracker',
+    };
+  }
+  if (variant === 'first-meal') {
+    return [null, {
+      subject: hi('Your first meal is waiting'),
+      preheader: 'It takes about 10 seconds. Speak it, snap it or type it.',
+      hero: { title: "Let's log your first meal", sub: 'It takes about 10 seconds.', mood: 'hungry' },
+      tiles: [['Speak', 'Say what you ate'], ['Snap', 'Take a photo'], ['Type', 'Just the name']],
+      lines: ["Tell me what you had, and I'll count the calories and protein for you."],
+      button: 'Log my first meal',
+    }, {
+      subject: 'Not sure where to start?',
+      preheader: 'Start with whatever you ate last. Milo does the counting.',
+      hero: { title: 'Start with your last meal', sub: "Whatever it was, I'll count it.", mood: 'happy' },
+      lines: ['No need to plan or weigh anything. Say "two rotis and dal" and I\'ll work out the rest.'],
+      button: 'Log a meal',
+    }, {
+      subject: hi('Want me to suggest a meal', '?'),
+      preheader: 'Ask Milo what to eat, and log it in one tap.',
+      hero: { title: 'Ask me what to eat', sub: 'I suggest meals that fit your goals.', mood: 'happy' },
+      lines: ["Open the app around lunch or dinner and I'll have a few ideas ready. Tap one to log it."],
+      button: "See Milo's ideas",
+    }][stage];
+  }
+  const goalBox = goal ? { box: ['Your goals are still', goal] } : {};
+  return [null,
+    variant === 'long'
+      ? {
+        subject: hi("It's been a while"),
+        preheader: 'Your goals are saved. One meal today is a fresh start.',
+        hero: { title: 'Milo misses you', sub: 'Ready for a fresh start?', mood: 'hungry' },
+        lines: ['A lot can change in a few weeks. Nothing to catch up on: log one meal today and start fresh.'],
+        ...goalBox,
+        button: 'Log one meal',
+      }
+      : {
+        subject: hi(`It's been ${days} days`),
+        preheader: 'No catching up needed. One meal is all it takes.',
+        hero: { title: 'Milo misses you', sub: `It's been ${days} days. Come say hi?`, mood: 'hungry' },
+        lines: ['No catching up needed. Log one meal today and your week starts fresh.'],
+        ...goalBox,
+        button: 'Log one meal',
+        note: 'Takes about 10 seconds with your voice.',
+      },
+    {
+      subject: hi('One meal is enough'),
+      preheader: "Say it, snap it or type it. I'll do the counting.",
+      hero: { title: 'Just one meal', sub: "That's all it takes to get back on track.", mood: 'happy' },
+      lines: ["Say it, snap it or type it. I'll do the counting, you just eat."],
+      button: 'Log one meal',
+    },
+    {
+      subject: 'Your goals are still here',
+      preheader: 'Pick up where you left off, whenever you like.',
+      hero: { title: 'Your goals are still here', sub: 'Pick up where you left off.', mood: 'happy' },
+      lines: ['Your goals, history and favourite meals are saved. Log one meal and Milo will help with the rest.'],
+      ...goalBox,
+      button: 'Open MacroTracker',
+    },
+  ][stage];
+}
+
+function missYou({ name, days, goals, variant = 'recent', stage = 1, links }) {
   const goal = goals?.calories ? `${fmt(goals.calories)} kcal · ${fmt(goals.protein)} g protein` : null;
-  const body = `${p('No catching up needed. Log one meal today and your week starts fresh.', { align: 'center', top: 6 })}
-${goal ? box('Your goals', goal) : ''}
-${button('Log one meal', links.app)}
-${p('Takes about 10 seconds with your voice.', { align: 'center', size: 13, color: C.muted, cls: 'm', top: 12 })}`;
-  const footer = 'We send this at most once a month.';
+  const c = missYouCopy({ name, days, goal, variant, stage });
+  const body = [
+    c.tiles ? tiles(c.tiles) : '',
+    ...c.lines.map((l, i) => p(esc(l), { align: 'center', top: i ? 8 : c.tiles ? 16 : 6 })),
+    c.box ? box(c.box[0], c.box[1]) : '',
+    button(c.button, links.app),
+    c.note ? p(esc(c.note), { align: 'center', size: 13, color: C.muted, cls: 'm', top: 12 }) : '',
+  ].join('\n');
+  const footer = stage >= 4 ? 'This is the last of these notes.' : "You're getting this because you haven't logged anything for a while.";
   return {
-    subject,
-    preheader,
-    html: layout({ subject, preheader, hero: { title: 'Milo misses you', sub: `It's been ${days} days. Come say hi?`, mood: 'hungry' }, body, footer, links, unsubscribe: 'nudges' }),
+    subject: c.subject,
+    preheader: c.preheader,
+    html: layout({ subject: c.subject, preheader: c.preheader, hero: c.hero, body, footer, links, unsubscribe: 'nudges' }),
     text: plain([
-      `Milo misses you. It's been ${days} days.`,
+      `${c.hero.title}. ${c.hero.sub}`,
       '',
-      'No catching up needed. Log one meal today and your week starts fresh.',
-      goal ? `Your goals: ${goal}` : null,
+      ...(c.tiles ? [c.tiles.map(([a, b]) => `${a}: ${b}`).join(' · '), ''] : []),
+      ...c.lines,
+      c.box ? `${c.box[0]}: ${c.box[1]}` : null,
       '',
-      `Log one meal: ${links.app}`,
+      `${c.button}: ${links.app}`,
       '',
       footer,
     ], links, 'nudges'),

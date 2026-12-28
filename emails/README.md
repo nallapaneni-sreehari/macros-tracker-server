@@ -9,7 +9,20 @@ Every email MacroTracker sends, in one look: design E3 "Green hero" (approved 20
 | Sign-in code | Someone asks to sign in (`POST /api/auth/send-otp`). The code is in the subject, so it can be read from the notification. | No |
 | Welcome | Once, at an account's very first sign-in (nothing stored for it yet). | No |
 | Weekly report | Job `weekly-report`: Monday 8 AM in the user's time zone, about Monday to Sunday just gone. Only if they logged food on at least 2 days. | Yes, `weekly` |
-| We miss you | Job `miss-you`: 6 to 9 PM, after 5 days with nothing logged. Only for people who logged at least 3 days, never after 30 quiet days, at most once every 30 days. | Yes, `nudges` |
+| We miss you | Job `miss-you`: 6 to 9 PM, a series of up to 4 emails for anyone who has gone quiet (see below). | Yes, `nudges` |
+
+### We miss you: the win-back series
+
+Quiet means no food and no water logged. People who signed up and never logged anything count from the day they signed up (their first stored data).
+
+| Email | Sent | Subject (the words follow the person) |
+|---|---|---|
+| 1 | after 5 quiet days | never logged food: "Your first meal is waiting, <name>" · quiet over 30 days: "It's been a while, <name>" · otherwise: "It's been N days, <name>" |
+| 2 | 9 days after email 1 (about day 14) | "Not sure where to start?" for never-logged, else "One meal is enough, <name>" |
+| 3 | 16 days after email 2 (about day 30) | "Want me to suggest a meal, <name>?" for never-logged, else "Your goals are still here" |
+| 4 | 30 days after email 3 (about day 60) | "Should I stop writing, <name>?": Milo's last note |
+
+After email 4 nothing more is sent until they log again. Logging food or water ends the quiet spell; if they go quiet again later, the series starts over. Someone who was already quiet for months when this started gets email 1 on the next evening run, then the rest on the same gaps. Each email is logged in `email_log` with `spell` (the last active day, or `signup-<date>`) and `stage`, and its dedupe key is `miss-you:<userId>:<spell>:<stage>`. Never sent to the demo account or to people who switched `nudges` off.
 
 The time zone comes from the user's phone (push registration); people without the Android app get `DEFAULT_TIME_ZONE` (Asia/Kolkata).
 
