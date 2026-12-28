@@ -1,12 +1,23 @@
 /**
  * The words of each notification, kept apart from the logic that decides to
  * send it. A template returns a message a transport can deliver:
- *   { title, body, data, channelId, tag, ttlSeconds, priority, category }
+ *   { title, body, data, channelId, tag, ttlSeconds, priority, category, imageUrl }
  * `data.route` is where a tap opens the app; `data.action` asks the screen to do something.
  * New kinds of notification (streaks, weekly report, water...) get a function here.
  */
 
 const CHANNEL = 'reminders';
+
+/**
+ * Milo, the app's helper, shows his mood as the notification's picture (Android shows it as
+ * the thumbnail, and full width when expanded). The PNGs are served from views/brand/.
+ * PUBLIC_URL overrides the site address, e.g. for a staging server.
+ */
+const MILO_MOODS = ['happy', 'hungry', 'thirsty', 'proud'];
+function miloImage(mood, env = process.env) {
+  const base = (env.PUBLIC_URL || 'https://macrostracker.iamsreehari.in').replace(/\/+$/, '');
+  return `${base}/brand/milo-${MILO_MOODS.includes(mood) ? mood : 'happy'}.png`;
+}
 
 /** Same choice for the same user/day/meal, a different one on other days, so copy doesn't repeat word for word. */
 function pick(list, seed) {
@@ -53,6 +64,7 @@ function missedMeal({ meal, name, usual = [], date, userId = '' }) {
     ttlSeconds: 2 * 3600, // stale after two hours: no breakfast reminder at dinner time
     priority: 'high',
     data: { type: 'missed-meal', meal, date, route: '/tabs/today', action: 'log' },
+    imageUrl: miloImage('hungry'),
   };
 }
 
@@ -86,6 +98,7 @@ function water({ intake, goal, date, slot, everyMinutes, userId = '' }) {
     ttlSeconds: Math.max(30, everyMinutes) * 60,
     priority: 'normal',
     data: { type: 'water', date, route: '/tabs/today', action: 'water' },
+    imageUrl: miloImage('thirsty'),
   };
 }
 
@@ -100,7 +113,8 @@ function test({ name } = {}) {
     ttlSeconds: 600,
     priority: 'high',
     data: { type: 'test', route: '/tabs/settings' },
+    imageUrl: miloImage('happy'),
   };
 }
 
-module.exports = { CHANNEL, missedMeal, water, test };
+module.exports = { CHANNEL, MILO_MOODS, miloImage, missedMeal, water, test };

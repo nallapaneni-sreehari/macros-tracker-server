@@ -131,6 +131,7 @@ Set `PUSH_SCHEDULER=off` in `.env.production` and run `deploy.ps1`. Registration
 ## Adding a notification
 
 1. **Words:** add a function to `templates.js` that returns `{ category, title, body, tag, ttlSeconds, data: { type, route, ... } }`.
+   Add `imageUrl: miloImage('<mood>')` to show Milo as the notification's picture (`happy`, `hungry`, `thirsty` or `proud`; the PNGs are in `views/brand/`, and `PUBLIC_URL` changes the site address they load from).
 2. **Who and when:** add `jobs/<name>.js`. Loop over `ctx.devices.activeUserIds()`, read `ctx.prefs.forUser(id)`, and use `localNow(phone.timeZone)` for the user's local time. Build `{ userId, message, opts: { dedupeKey } }` for each user and pass the list to `ctx.notifier.notifyMany(...)`.
 3. **Register it** in `jobs/index.js` with `everyMinutes`.
 
@@ -147,7 +148,7 @@ await push.notifier.notifyUser(email, push.templates.water({ ... }), { dedupeKey
 - `preferences.js`: a user's choices, read from their app settings (`remindersEnabled`, which is on unless turned off, `mealReminders`, `waterReminderEvery`, which defaults to every 2 h, and `waterGoal`)
 - `devices.js`: the `push_devices` collection, one document per phone token
 - `delivery-log.js`: the `push_log` collection, used for no-repeat claims and daily counts; entries expire after 60 days
-- `templates.js`: the wording of each notification
+- `templates.js`: the wording of each notification, and which Milo picture it shows
 - `fcm.js`: the FCM HTTP v1 sender (service-account JWT, retries, dead-token detection)
 - `notifier.js`: the shared rules, applied to each send
 - `index.js`: wires everything together; also provides log and memory transports for development and tests

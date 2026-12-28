@@ -14,7 +14,7 @@ const fs = require('fs');
 
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const ICON = 'ic_stat_notify';
-const COLOR = '#7C3AED';
+const COLOR = '#059669'; // Sprout green: tints the small icon and app name
 
 /**
  * The service account from the environment, or null when push isn't set up:
