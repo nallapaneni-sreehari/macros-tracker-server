@@ -8,7 +8,8 @@ RUN npm ci --omit=dev
 COPY macros-tracker-server/server.js ./
 COPY macros-tracker-server/seed-data.js ./
 COPY macros-tracker-server/views/ ./views/
-COPY macros-tracker-server/templates/ ./templates/
+COPY macros-tracker-server/lib/ ./lib/
+COPY macros-tracker-server/emails/ ./emails/
 COPY macros-tracker-server/notifications/ ./notifications/
 COPY macros-tracker-server/jobs/ ./jobs/
 COPY www-web/ ./www/

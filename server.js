@@ -5,9 +5,8 @@ const crypto = require('crypto');
 const { seedSampleData, MAX_DAYS: SEED_MAX_DAYS } = require('./seed-data');
 const path = require('path');
 const { MongoClient } = require('mongodb');
-const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
-const { getOtpTemplate } = require('./templates/email-templates');
+const { daySummary } = require('./lib/day-summary');
 require('dotenv').config({ path: __dirname + '/.env' });
 const { createNotifications } = require('./notifications');
 const { startScheduler } = require('./jobs/scheduler');
@@ -65,20 +64,6 @@ const COLLECTION = 'kv_store';
 const OTP_COLLECTION = 'otp_store';
 const CHAT_COLLECTION = 'chat_store';
 const FEEDBACK_COLLECTION = 'feedback_store';
-
-// Nodemailer transporter (lazy)
-let _transporter;
-function getTransporter() {
-  if (!_transporter) {
-    _transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: parseInt(process.env.SMTP_PORT || '587') === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
-  }
-  return _transporter;
-}
 
 function generateOtp() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -175,12 +160,15 @@ app.post('/api/auth/send-otp', async (req, res) => {
       { upsert: true }
     );
 
-    await getTransporter().sendMail({
-      from: `"MacroTracker" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
-      to: normalizedEmail,
-      subject: 'Your MacroTracker login code',
-      html: getOtpTemplate(otp),
-    });
+    const sent = await push.emails.send(
+      normalizedEmail,
+      push.emails.templates.signInCode({ code: otp, links: push.emails.links(normalizedEmail) }),
+      { kind: 'sign-in' },
+    );
+    if (sent.status !== 'sent') {
+      await db.collection(OTP_COLLECTION).deleteOne({ email: normalizedEmail }); // so they can ask again at once
+      return res.status(502).json({ error: 'Could not send the code. Please try again.' });
+    }
     console.log(`[AUTH] OTP sent to ${normalizedEmail}`);
     res.json({ success: true });
   } catch (err) {
@@ -221,12 +209,30 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     await db.collection(OTP_COLLECTION).deleteOne({ email: normalizedEmail });
     const token = jwt.sign({ email: normalizedEmail }, JWT_SECRET, { expiresIn: '30d', issuer: 'macro-tracker' });
     console.log(`[AUTH] OTP verified for ${normalizedEmail}`);
+    const firstTime = await isNewUser(normalizedEmail);
     res.json({ success: true, token });
+    if (firstTime) sendWelcome(normalizedEmail);
   } catch (err) {
     console.error('[AUTH] verify-otp error:', err.message);
     res.status(500).json({ error: err.message });
   }
 });
+
+/** Nothing stored for this account yet: their very first sign-in. */
+async function isNewUser(email) {
+  const prefix = `${email}:`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const any = await db.collection(COLLECTION).findOne({ key: { $regex: `^${prefix}` } }, { projection: { _id: 1 } });
+  return !any;
+}
+
+/** Milo's welcome email, once per account (email_log keeps it from repeating). */
+function sendWelcome(email) {
+  const { emails } = push;
+  emails
+    .send(email, emails.templates.welcome({ name: '', links: emails.links(email) }), { kind: 'welcome', dedupeKey: `welcome:${email}` })
+    .then((r) => console.log(`[EMAIL] welcome → ${r.status}`))
+    .catch((err) => console.error('[EMAIL] welcome failed:', err.message));
+}
 
 // Verify JWTs and attach the authenticated email to the request.
 function requireAuth(req, res, next) {
@@ -916,26 +922,7 @@ app.get('/api/storage/:userId', async (req, res) => {
 const LOG_PREFIX = 'daily_log_';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A day's totals, summed the same way as the app's calculateDailyMacros. */
-function daySummary(log) {
-  const t = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, water: 0, meals: 0, items: 0 };
-  if (!log || !Array.isArray(log.meals)) return t;
-  for (const meal of log.meals) {
-    const items = Array.isArray(meal?.items) ? meal.items : [];
-    if (items.length) t.meals++;
-    for (const item of items) {
-      const m = item?.macros || {};
-      t.calories += Number(m.calories) || 0;
-      t.protein += Number(m.protein) || 0;
-      t.carbs += Number(m.carbs) || 0;
-      t.fat += Number(m.fat) || 0;
-      t.fiber += Number(m.fiber) || 0;
-      t.items++;
-    }
-  }
-  t.water = Number(log.waterIntake) || 0;
-  return t;
-}
+// daySummary(log): a day's totals (lib/day-summary.js), also used by the email jobs.
 
 /**
  * GET /api/logs — many days in one request, newest first.
@@ -1136,6 +1123,52 @@ app.post('/api/push/test', async (req, res) => {
     console.error('[PUSH] test error:', err.message);
     res.status(500).json({ error: err.message });
   }
+});
+
+// ── Email settings and unsubscribe (links in emails; signed, no sign-in needed) ──
+
+const { readPrefsToken } = require('./emails/links');
+const emailPages = require('./emails/pages');
+const formBody = express.urlencoded({ extended: false, limit: '4kb' });
+const KIND_PREF = { weekly: 'weekly', nudges: 'nudges' };
+
+/** The address an email link was made for, or null (the page says the link is broken). */
+function emailFromLink(req, res) {
+  const email = readPrefsToken(req.query.t);
+  if (!email) res.status(400).type('html').send(emailPages.badLinkPage());
+  return email;
+}
+
+app.get('/email/preferences', async (req, res) => {
+  const email = emailFromLink(req, res);
+  if (!email) return;
+  const prefs = await push.emails.prefs.forUser(email);
+  res.type('html').send(emailPages.preferencesPage({ email, prefs, token: req.query.t }));
+});
+
+app.post('/email/preferences', formBody, async (req, res) => {
+  const email = emailFromLink(req, res);
+  if (!email) return;
+  const prefs = await push.emails.prefs.set(email, { weekly: req.body.weekly === 'on', nudges: req.body.nudges === 'on' });
+  console.log(`[EMAIL] preferences saved: ${JSON.stringify(prefs)}`);
+  res.type('html').send(emailPages.preferencesPage({ email, prefs, token: req.query.t, saved: true }));
+});
+
+app.get('/email/unsubscribe', async (req, res) => {
+  const email = emailFromLink(req, res);
+  if (!email) return;
+  const kind = KIND_PREF[req.query.k] ? req.query.k : 'weekly';
+  res.type('html').send(emailPages.unsubscribePage({ email, kind, token: req.query.t }));
+});
+
+// The button on the page, and Gmail's one-click unsubscribe (List-Unsubscribe-Post).
+app.post('/email/unsubscribe', formBody, async (req, res) => {
+  const email = emailFromLink(req, res);
+  if (!email) return;
+  const kind = KIND_PREF[req.query.k] ? req.query.k : 'weekly';
+  await push.emails.prefs.set(email, { [KIND_PREF[kind]]: false });
+  console.log(`[EMAIL] unsubscribed from ${kind}${req.body['List-Unsubscribe'] ? ' (one-click)' : ''}`);
+  res.type('html').send(emailPages.unsubscribePage({ email, kind, token: req.query.t, done: true }));
 });
 
 const PORT = process.env.PORT || 3000;

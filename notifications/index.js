@@ -1,5 +1,6 @@
 /**
- * Notifications, wired together. Everything a scheduler or batch job needs:
+ * Notifications, wired together. Everything a scheduler or batch job needs
+ * (push to phones, and email through ctx.emails):
  *
  *   const push = createNotifications(db);
  *   await push.notifier.notifyUser(userId, push.templates.missedMeal({...}), { dedupeKey });
@@ -23,6 +24,7 @@ const { createDeliveryLog } = require('./delivery-log');
 const { createPreferenceStore } = require('./preferences');
 const { createNotifier } = require('./notifier');
 const templates = require('./templates');
+const { createEmails } = require('../emails');
 
 /** Prints instead of sending (push not set up, or local development). */
 function createLogTransport(logger = console) {
@@ -63,12 +65,13 @@ function transportFromEnv(env, logger) {
   return createLogTransport(logger);
 }
 
-function createNotifications(db, { env = process.env, logger = console, transport } = {}) {
+function createNotifications(db, { env = process.env, logger = console, transport, emailTransport } = {}) {
   const devices = createDeviceStore(db);
   const log = createDeliveryLog(db);
   const prefs = createPreferenceStore(db);
   const t = transport || transportFromEnv(env, logger);
   const notifier = createNotifier({ devices, log, prefs, transport: t, logger });
+  const emails = createEmails(db, { env, logger, transport: emailTransport });
   return {
     db,
     devices,
@@ -77,16 +80,20 @@ function createNotifications(db, { env = process.env, logger = console, transpor
     templates,
     transport: t,
     notifier,
+    /** Email: sign-in codes, welcome, weekly report, we miss you (../emails). */
+    emails,
     /** True when messages really reach phones. */
     get live() { return t.name === 'fcm'; },
     async ensureIndexes() {
       await devices.ensureIndexes();
       await log.ensureIndexes();
+      await emails.ensureIndexes();
     },
-    /** Account deleted: forget the phones and the history. */
+    /** Account deleted: forget the phones and the history (push and email). */
     async removeUser(userId) {
       await devices.removeUser(userId);
       await log.removeUser(userId);
+      await emails.removeUser(userId);
     },
   };
 }

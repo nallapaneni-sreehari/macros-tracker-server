@@ -21,6 +21,10 @@ Without credentials the server still runs, and messages are written to the log (
 |---|---|---|
 | `missed-meals` | From the user's reminder time (Breakfast 10:30, Lunch 14:30, Dinner 21:30, editable in Settings) for 2 hours | the meal has food, a later meal has food, nothing logged for 14 days (unless the phone is new), or 4 meal reminders were already sent today |
 | `water` | Every 1, 1.5, 2 (default) or 3 hours, between 8 AM and 9 PM | the day's water goal is reached, or the user is on pace for it |
+| `weekly-report` (email) | Monday 8 AM in the user's time zone, about Monday to Sunday just gone | fewer than 2 days with food that week, or the weekly email is switched off |
+| `miss-you` (email) | 6 to 9 PM, after 5 days with nothing logged | under 3 days ever logged, quiet for over 30 days, one already sent in the last 30 days, or switched off |
+
+The email jobs and everything else about email are described in [../emails/README.md](../emails/README.md).
 
 Each reminder is sent at most once (`dedupeKey` in `push_log`), even if jobs run twice or overlap. A tap opens Today. A meal reminder opens the log bar for that meal on that day.
 
@@ -131,6 +135,7 @@ Set `PUSH_SCHEDULER=off` in `.env.production` and run `deploy.ps1`. Registration
 ## Adding a notification
 
 1. **Words:** add a function to `templates.js` that returns `{ category, title, body, tag, ttlSeconds, data: { type, route, ... } }`.
+   Add `imageUrl: miloImage('<mood>')` to show Milo as the notification's picture (`happy`, `hungry`, `thirsty` or `proud`; the PNGs are in `views/brand/`, and `PUBLIC_URL` changes the site address they load from).
 2. **Who and when:** add `jobs/<name>.js`. Loop over `ctx.devices.activeUserIds()`, read `ctx.prefs.forUser(id)`, and use `localNow(phone.timeZone)` for the user's local time. Build `{ userId, message, opts: { dedupeKey } }` for each user and pass the list to `ctx.notifier.notifyMany(...)`.
 3. **Register it** in `jobs/index.js` with `everyMinutes`.
 
@@ -147,7 +152,7 @@ await push.notifier.notifyUser(email, push.templates.water({ ... }), { dedupeKey
 - `preferences.js`: a user's choices, read from their app settings (`remindersEnabled`, which is on unless turned off, `mealReminders`, `waterReminderEvery`, which defaults to every 2 h, and `waterGoal`)
 - `devices.js`: the `push_devices` collection, one document per phone token
 - `delivery-log.js`: the `push_log` collection, used for no-repeat claims and daily counts; entries expire after 60 days
-- `templates.js`: the wording of each notification
+- `templates.js`: the wording of each notification, and which Milo picture it shows
 - `fcm.js`: the FCM HTTP v1 sender (service-account JWT, retries, dead-token detection)
 - `notifier.js`: the shared rules, applied to each send
 - `index.js`: wires everything together; also provides log and memory transports for development and tests
