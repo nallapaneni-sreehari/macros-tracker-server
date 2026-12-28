@@ -1,0 +1,14 @@
+# Used by Docker (BuildKit) for this Dockerfile. The build context is the repo
+# root (see deploy.ps1), so paths are relative to it. Secrets must never get
+# into the image: the server reads them from .env at run time.
+**/.env
+**/.env.*
+**/*firebase-adminsdk*.json
+**/*service-account*.json
+**/google-services.json
+**/*.keystore
+**/keystore.properties
+macro-tracker-keystore
+**/node_modules
+**/.git
+android

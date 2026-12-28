@@ -142,3 +142,7 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Firebase service-account keys (push notifications): never commit
+*service-account*.json
+*firebase-adminsdk*.json

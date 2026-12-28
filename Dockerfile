@@ -9,6 +9,8 @@ COPY macros-tracker-server/server.js ./
 COPY macros-tracker-server/seed-data.js ./
 COPY macros-tracker-server/views/ ./views/
 COPY macros-tracker-server/templates/ ./templates/
+COPY macros-tracker-server/notifications/ ./notifications/
+COPY macros-tracker-server/jobs/ ./jobs/
 COPY www-web/ ./www/
 
 EXPOSE 2727
