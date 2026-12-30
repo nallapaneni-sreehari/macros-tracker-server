@@ -11,6 +11,7 @@ const { createAppRelease } = require('./lib/app-release');
 require('dotenv').config({ path: __dirname + '/.env' });
 const { createNotifications } = require('./notifications');
 const { startScheduler } = require('./jobs/scheduler');
+const { createAnalytics } = require('./analytics');
 
 // set custom dns
 const dns = require('dns');
@@ -93,6 +94,11 @@ async function connectDB() {
   await push.ensureIndexes();
   console.log('Connected to MongoDB');
 }
+
+// Analytics: the private /admin dashboard and the landing page's visit counter (see analytics/index.js)
+const analytics = createAnalytics({ getDb: () => db, jwtSecret: JWT_SECRET });
+app.use(analytics.middleware);
+app.use(analytics.router);
 
 // Serve static assets from views/ (logo, images, etc.)
 app.use(express.static(path.join(__dirname, 'views')));

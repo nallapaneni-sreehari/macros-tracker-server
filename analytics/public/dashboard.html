@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Analytics · MacroTracker</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/sprout-icon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/assets/admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0B2A20"/><path d="M50 78V46" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M50 56C33 56 23 45 23 30C39 30 50 40 50 56Z" fill="#6EE7B7"/><path d="M50 48C50 32 60 21 77 21C77 37 67 48 50 48Z" fill="#A3E635"/></svg>
+    <b class="wordmark">Macro<span>Tracker</span></b>
+    <span class="tag">Analytics</span>
+    <span class="spacer"></span>
+    <div class="range" role="group" aria-label="Time range">
+      <button data-range="7">7 days</button>
+      <button data-range="30" class="on">30 days</button>
+      <button data-range="90">90 days</button>
+      <button data-range="0">All time</button>
+    </div>
+    <form method="post" action="/admin/logout"><button class="signout">Sign out</button></form>
+  </header>
+
+  <main class="page">
+    <section class="card strip" aria-label="Totals">
+      <div class="totals" id="totals"></div>
+      <p class="note" id="tracking-note"></p>
+    </section>
+
+    <div class="layout">
+      <nav class="card segments" id="segments" aria-label="Groups of people"></nav>
+
+      <section class="card people">
+        <div class="people-head">
+          <h2 id="segment-title">Everyone who signed in</h2>
+          <span class="chip" id="segment-count"></span>
+          <span class="spacer"></span>
+          <input id="search" type="search" placeholder="Search email" aria-label="Search email" />
+          <a class="btn-outline" id="export" href="#">Export CSV</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Person</th><th>Signed in</th><th>Days with food</th><th>Last seen</th><th>Platform</th><th>Status</th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty" hidden>No one here yet.</p>
+        <button class="btn-outline more" id="more" hidden>Show more</button>
+        <p class="note">Click a person to see their activity: sign-ins, app opens, days with food and emails sent.</p>
+      </section>
+    </div>
+  </main>
+
+  <aside class="drawer" id="drawer" hidden aria-label="Person">
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <script src="/admin/assets/dashboard.js"></script>
+</body>
+</html>

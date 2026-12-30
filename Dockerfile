@@ -12,6 +12,7 @@ COPY macros-tracker-server/lib/ ./lib/
 COPY macros-tracker-server/emails/ ./emails/
 COPY macros-tracker-server/notifications/ ./notifications/
 COPY macros-tracker-server/jobs/ ./jobs/
+COPY macros-tracker-server/analytics/ ./analytics/
 COPY www-web/ ./www/
 
 EXPOSE 2727
