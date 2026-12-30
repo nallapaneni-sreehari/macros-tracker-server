@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MacroTracker — Know Your Fuel</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 100 480 480'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2313112a'/%3E%3Cstop offset='1' stop-color='%230f0e1a'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%236C5CE7'/%3E%3Cstop offset='1' stop-color='%23a29bfe'/%3E%3C/linearGradient%3E%3ClinearGradient id='l' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23a29bfe'/%3E%3Cstop offset='1' stop-color='%236C5CE7'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Crect x='100' y='100' width='480' height='480' rx='108'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect x='100' y='100' width='480' height='480' rx='108' fill='url(%23b)'/%3E%3Ccircle cx='340' cy='340' r='162' fill='none' stroke='url(%23r)' stroke-width='22' stroke-linecap='round' stroke-dasharray='818 1018' stroke-dashoffset='-65' transform='rotate(-110 340 340)' clip-path='url(%23c)'/%3E%3Cpath d='M340 230C310 250 285 285 288 318 291 352 315 378 340 390 365 378 389 352 392 318 395 285 370 250 340 230Z' fill='url(%23l)' clip-path='url(%23c)'/%3E%3Ccircle cx='446' cy='221' r='18' fill='%23e17055' clip-path='url(%23c)'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="/brand/sprout-icon.svg" />
+  <link rel="apple-touch-icon" href="/brand/app-icon-512.png" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -20,37 +21,36 @@
   <!-- Phosphor Icons -->
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
 
-  <!-- Google Fonts — Urbanist -->
-  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Google Fonts — Plus Jakarta Sans (the brand font) -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind Config -->
+  <!-- Saved theme before first paint: light (white) is the default, dark is ink green -->
+  <script>if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');</script>
+
+  <!-- Tailwind Config. Colours come from CSS variables so light and dark can differ. -->
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Urbanist', 'sans-serif'] },
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
           colors: {
-            primary: { DEFAULT: '#6C5CE7', light: '#a29bfe', dark: '#4834d4' },
-            accent:  { DEFAULT: '#e17055', light: '#fab1a0' },
-            surface: '#0f0e1a',
-            card:    '#1a1928',
-            border:  '#2d2b45',
+            primary: { DEFAULT: 'rgb(var(--c-primary) / <alpha-value>)', light: 'rgb(var(--c-primary-light) / <alpha-value>)', dark: '#065F46' },
+            accent:  { DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)', light: 'rgb(var(--c-accent-light) / <alpha-value>)' },
+            surface: 'rgb(var(--c-surface) / <alpha-value>)',
+            card:    'rgb(var(--c-card) / <alpha-value>)',
+            border:  'rgb(var(--c-border) / <alpha-value>)',
+            ink:     '#0B2A20',
           },
           backgroundImage: {
-            'hero-grad':   'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(108,92,231,0.35) 0%, transparent 70%)',
-            'pill-grad':   'linear-gradient(135deg, #6C5CE7 0%, #a29bfe 100%)',
-            'accent-grad': 'linear-gradient(135deg, #e17055 0%, #fab1a0 100%)',
-            'card-grad':   'linear-gradient(135deg, rgba(108,92,231,0.15) 0%, rgba(26,25,40,0) 100%)',
+            'hero-grad':   'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(16,185,129,0.16) 0%, transparent 70%)',
+            'pill-grad':   'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+            'accent-grad': 'linear-gradient(135deg, #65A30D 0%, #15803D 100%)',
           },
           keyframes: {
             'float': { '0%,100%': {transform:'translateY(0)'}, '50%': {transform:'translateY(-12px)'} },
-            'pulse-ring': { '0%':  {transform:'scale(0.95)', opacity:'1'}, '100%':  {transform:'scale(1.4)', opacity:'0'} },
-            'gradient-x': { '0%,100%':  {backgroundPosition:'0% 50%'}, '50%':  {backgroundPosition:'100% 50%'} },
           },
           animation: {
-            float:       'float 4s ease-in-out infinite',
-            'pulse-ring':'pulse-ring 2s ease-out infinite',
-            'gradient-x':'gradient-x 4s ease infinite',
+            float: 'float 4s ease-in-out infinite',
           },
         }
       }
@@ -58,129 +58,165 @@
   </script>
 
   <style>
-    body { background-color: #0f0e1a; color: #e2e0ff; font-family: 'Urbanist', sans-serif; }
+    /* ── Theme T5 · Bold emerald ──
+       Light (default): white sections, ink text, emerald hero block, lime buttons, outlined cards.
+       Dark: the white sections turn ink green; the emerald blocks stay. */
+    :root {
+      --c-primary: 5 150 105;        /* #059669 */
+      --c-primary-light: 4 120 87;   /* #047857, readable on white */
+      --c-accent: 101 163 13;        /* #65A30D */
+      --c-accent-light: 77 124 15;   /* #4D7C0F */
+      --c-surface: 255 255 255;
+      --c-card: 255 255 255;
+      --c-border: 220 233 226;       /* #DCE9E2 */
+      --ink: #0B2A20;
+      --emerald: #065F46;
+      --card-line: #0B2A20;
+      --card-shadow: #0B2A20;
+      --mark: #A3E635;
+    }
+    html.dark {
+      --c-primary-light: 110 231 183; /* #6EE7B7 */
+      --c-accent: 163 230 53;         /* #A3E635 */
+      --c-accent-light: 217 249 157;  /* #D9F99D */
+      --c-surface: 7 20 15;           /* #07140F */
+      --c-card: 13 34 25;             /* #0D2219 */
+      --c-border: 30 58 46;           /* #1E3A2E */
+      --card-line: #24503D;
+      --card-shadow: #020906;
+      --mark: #059669;
+    }
 
-    /* Glassmorphism card */
+    body { background-color: rgb(var(--c-surface)); color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; }
+    html.dark body { color: #E3F4EA; }
+
+    /* Cards: thick outline and a hard offset shadow */
     .glass {
-      background: rgba(26,25,40,0.7);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(108,92,231,0.18);
+      background: rgb(var(--c-card));
+      border: 2px solid var(--card-line);
+      box-shadow: 4px 4px 0 var(--card-shadow);
     }
 
-    /* Gradient text */
+    /* Gradient text (numbers, ₹0) */
     .grad-text {
-      background: linear-gradient(135deg, #a29bfe 0%, #6C5CE7 40%, #e17055 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      background: linear-gradient(120deg, #059669 0%, #65A30D 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      padding-bottom: .06em;
+    }
+    html.dark .grad-text { background-image: linear-gradient(120deg, #6EE7B7 0%, #A3E635 100%); }
+
+    /* Marker highlight under key words in section headings (wraps across lines) */
+    .mark {
+      background-image: linear-gradient(transparent 60%, var(--mark) 60%, var(--mark) 90%, transparent 90%);
+      -webkit-box-decoration-break: clone; box-decoration-break: clone;
+      padding: 0 .06em;
+    }
+    /* The hero's lime swash under "macros." */
+    .swash { position: relative; z-index: 0; white-space: nowrap; }
+    .swash::after {
+      content: ''; position: absolute; left: -2%; right: -2%; bottom: .02em; height: .2em; z-index: -1;
+      background: #A3E635; border-radius: 999px; transform: rotate(-1.5deg);
     }
 
-    /* Progress bar fill animation */
-    .bar-fill { animation: barGrow 1.4s cubic-bezier(.4,0,.2,1) forwards; transform-origin: left; }
-    @keyframes barGrow { from { transform: scaleX(0); } }
-
-    /* Noise texture overlay */
-    .noise::after {
-      content:''; position:absolute; inset:0; pointer-events:none;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-      opacity:.4;
+    /* Lime button with a pressed-down shadow */
+    .btn-lime {
+      background: #A3E635; color: #0B2A20 !important;
+      box-shadow: 0 5px 0 #4D7C0F; transition: transform .15s, box-shadow .15s;
     }
+    .btn-lime:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #4D7C0F; }
+    .btn-lime:active { transform: translateY(4px); box-shadow: 0 1px 0 #4D7C0F; }
+
+    /* Emerald and ink colour blocks */
+    .block-emerald { background: var(--emerald); color: #fff; }
+    .block-ink { background: #0B2A20; color: #fff; }
+    .hero-block { border-radius: 0 0 40px 40px; }
+    @media (min-width: 768px) { .hero-block { border-radius: 0 0 72px 72px; } }
+
+    /* Milo peeking over an edge */
+    .milo-peek { position: absolute; z-index: 30; pointer-events: none; filter: drop-shadow(0 14px 18px rgba(0,0,0,.28)); }
 
     /* Scrollbar */
     ::-webkit-scrollbar { width:6px; }
-    ::-webkit-scrollbar-track { background: #0f0e1a; }
-    ::-webkit-scrollbar-thumb { background: #6C5CE7; border-radius:3px; }
+    ::-webkit-scrollbar-track { background: rgb(var(--c-surface)); }
+    ::-webkit-scrollbar-thumb { background: #059669; border-radius:3px; }
 
-    /* Nav link hover */
+    /* Nav: sits on the emerald hero, turns solid emerald once scrolled */
+    #navbar.scrolled { background: var(--emerald); box-shadow: 0 10px 30px rgba(6,40,30,.25); }
     .nav-link { position:relative; }
-    .nav-link::after { content:''; position:absolute; bottom:-2px; left:0; width:0; height:2px; background:#6C5CE7; border-radius:2px; transition:width .3s; }
+    .nav-link::after { content:''; position:absolute; bottom:-4px; left:0; width:0; height:3px; background:#A3E635; border-radius:2px; transition:width .3s; }
     .nav-link:hover::after { width:100%; }
 
-    /* Phone mockup shine */
-    .phone-shine { position:relative; overflow:hidden; }
-    .phone-shine::before {
-      content:''; position:absolute; top:-60%; left:-60%; width:40%; height:180%;
-      background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.08) 50%, transparent 60%);
-      transform: skewX(-10deg);
-      animation: shine 4s ease-in-out infinite;
-    }
-    @keyframes shine { 0%,100% {left:-60%} 50% {left:120%} }
-
     /* Swiper testimonial */
-    .swiper-pagination-bullet { background: #6C5CE7; }
+    .swiper-pagination-bullet { background: #059669; }
     .swiper-pagination-bullet-active { transform: scale(1.3); }
+    .testimonialSwiper .swiper-slide { padding: 0 6px 6px 0; height: auto; }
 
-    /* Section BG blobs */
-    .blob {
-      position:absolute; border-radius:50%; filter:blur(80px); pointer-events:none; opacity:0.25;
-    }
+    /* Soft background blobs only in dark mode; the light page stays flat */
+    .blob { position:absolute; border-radius:50%; filter:blur(90px); pointer-events:none; opacity:0; }
+    html.dark .blob { opacity:.10; }
 
-    /* ── Light theme ── */
-    html.light body { background-color: #f4f3ff; color: #1a1928; }
-    html.light .glass {
-      background: rgba(255,255,255,0.80);
-      border-color: rgba(108,92,231,0.15);
-    }
-    html.light ::-webkit-scrollbar-track { background: #f4f3ff; }
-    html.light .border-border { border-color: #dddaf7; }
-    html.light .border-border\/50 { border-color: rgba(221,218,247,0.5); }
-    html.light .border-border\/40 { border-color: rgba(221,218,247,0.4); }
-    html.light .bg-white\/5 { background: rgba(108,92,231,0.06) !important; }
-    html.light .bg-white\/10 { background: rgba(108,92,231,0.1) !important; }
-    html.light .border-white\/10 { border-color: rgba(108,92,231,0.15) !important; }
-    html.light .text-white\/70 { color: rgba(26,25,40,0.65) !important; }
-    html.light .text-white\/60 { color: rgba(26,25,40,0.58) !important; }
-    html.light .text-white\/55 { color: rgba(26,25,40,0.55) !important; }
-    html.light .text-white\/50 { color: rgba(26,25,40,0.5) !important; }
-    html.light .text-white\/40 { color: rgba(26,25,40,0.42) !important; }
-    html.light .text-white\/20 { color: rgba(26,25,40,0.25) !important; }
-    html.light #navbar { --tw-bg-opacity:1; }
-    html.light #navbar.scrolled { background: rgba(244,243,255,0.88) !important; }
-    html.light .bg-surface { background-color: #f4f3ff !important; }
-    html.light .bg-card, html.light [class*="bg-card"] { background-color: #ffffff !important; }
+    /* ── Light mode: the page's white-on-dark text classes become ink ── */
+    html:not(.dark) .text-white\/90 { color: rgba(11,42,32,0.9) !important; }
+    html:not(.dark) .text-white\/80 { color: rgba(11,42,32,0.78) !important; }
+    html:not(.dark) .text-white\/70 { color: rgba(11,42,32,0.72) !important; }
+    html:not(.dark) .text-white\/60 { color: rgba(11,42,32,0.64) !important; }
+    html:not(.dark) .text-white\/55 { color: rgba(11,42,32,0.62) !important; }
+    html:not(.dark) .text-white\/50 { color: rgba(11,42,32,0.6) !important; }
+    html:not(.dark) .text-white\/40 { color: rgba(11,42,32,0.5) !important; }
+    html:not(.dark) .text-white\/30 { color: rgba(11,42,32,0.45) !important; }
+    html:not(.dark) .text-white\/25 { color: rgba(11,42,32,0.42) !important; }
+    html:not(.dark) .text-white\/20 { color: rgba(11,42,32,0.38) !important; }
+    html:not(.dark) .hover\:text-white:hover { color: #065F46 !important; }
+    html:not(.dark) .bg-white\/5 { background: rgba(6,95,70,0.05) !important; }
+    html:not(.dark) .bg-white\/10 { background: rgba(6,95,70,0.09) !important; }
+    html:not(.dark) .border-white\/10 { border-color: rgba(11,42,32,0.14) !important; }
+    html:not(.dark) .text-green-400 { color: #059669 !important; }
+    html:not(.dark) .text-orange-400 { color: #EA580C !important; }
+    html:not(.dark) .text-red-400 { color: #DC2626 !important; }
+    html:not(.dark) .text-amber-400 { color: #D97706 !important; }
+    html:not(.dark) .text-yellow-400 { color: #CA8A04 !important; }
+
+    /* …except on the emerald / ink blocks and the dark chat mock, which keep light text */
+    html .on-dark .text-white\/90 { color: rgba(255,255,255,0.9) !important; }
+    html .on-dark .text-white\/80 { color: rgba(255,255,255,0.85) !important; }
+    html .on-dark .text-white\/70 { color: rgba(255,255,255,0.8) !important; }
+    html .on-dark .text-white\/60 { color: rgba(255,255,255,0.72) !important; }
+    html .on-dark .text-white\/55 { color: rgba(255,255,255,0.72) !important; }
+    html .on-dark .text-white\/50 { color: rgba(255,255,255,0.66) !important; }
+    html .on-dark .text-white\/40 { color: rgba(255,255,255,0.55) !important; }
+    html .on-dark .text-white\/30 { color: rgba(255,255,255,0.5) !important; }
+    html .on-dark .text-white\/25 { color: rgba(255,255,255,0.45) !important; }
+    html .on-dark .text-white\/20 { color: rgba(255,255,255,0.35) !important; }
+    html .on-dark .hover\:text-white:hover { color: #fff !important; }
+    html .on-dark .bg-white\/5 { background: rgba(255,255,255,0.07) !important; }
+    html .on-dark .bg-white\/10 { background: rgba(255,255,255,0.12) !important; }
+    html .on-dark .border-white\/10 { border-color: rgba(255,255,255,0.16) !important; }
+    html .on-dark .text-green-400 { color: #4ADE80 !important; }
+    html .on-dark .text-orange-400 { color: #FB923C !important; }
+    html .on-dark .text-red-400 { color: #F87171 !important; }
+    html .on-dark .text-primary-light { color: #6EE7B7 !important; }
 
     /* ── Theme toggle ── */
     .theme-toggle {
       position:relative; width:44px; height:30px;
-      background:rgba(108,92,231,0.18); border:1px solid rgba(108,92,231,0.28);
+      background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.3);
       border-radius:999px; cursor:pointer; transition:background .3s,border-color .3s;
       flex-shrink:0;
     }
-    html.light .theme-toggle { background:rgba(108,92,231,0.12); border-color:rgba(108,92,231,0.2); }
     .theme-toggle-knob {
       position:absolute; top:3px; left:3px;
       width:22px; height:22px; border-radius:50%;
-      background:linear-gradient(135deg,#6C5CE7,#a29bfe);
+      background:linear-gradient(135deg,#FBBF24,#F59E0B);
       transition:transform .35s cubic-bezier(.34,1.56,.64,1), background .3s;
       display:flex; align-items:center; justify-content:center;
     }
-    html.light .theme-toggle-knob {
-      transform:translateX(16px);
-      background:linear-gradient(135deg,#f9a825,#fb8c00);
-    }
-    .theme-toggle-knob i { font-size:9px; color:#fff; pointer-events:none; }
+    html.dark .theme-toggle-knob { transform:translateX(14px); background:#0B2A20; }
+    .theme-toggle-knob i { font-size:10px; color:#fff; pointer-events:none; }
 
-    /* Nav glass bg in light mode when scrolled */
-    html.light #navbar.backdrop-blur-2xl {
-      background: rgba(244,243,255,0.92) !important;
-      border-color: rgba(108,92,231,0.15) !important;
-    }
-
-    /* Fix text-white/80 (used on secondary CTA) in light mode */
-    html.light .text-white\/80 { color: rgba(26,25,40,0.72) !important; }
-
-    /* Dark zone — keeps phone mockup screen always dark regardless of theme */
-    .dark-zone { background: linear-gradient(to bottom, #1a1928, #0f0e1a); color: #e2e0ff; }
-    html.light .dark-zone .glass {
-      background: rgba(26,25,40,0.7) !important;
-      border-color: rgba(108,92,231,0.18) !important;
-    }
-    html.light .dark-zone .text-white\/40 { color: rgba(255,255,255,0.4) !important; }
-    html.light .dark-zone .text-white\/20 { color: rgba(255,255,255,0.2) !important; }
-    html.light .dark-zone p, html.light .dark-zone h3, html.light .dark-zone span,
-    html.light .dark-zone .font-semibold, html.light .dark-zone .font-black,
-    html.light .dark-zone .font-bold { color: inherit; }
+    /* Dark zone: the Milo chat mock stays a dark phone screen in both themes */
+    .dark-zone { background: linear-gradient(to bottom, #0F2C21, #07140F); color: #E3F4EA; }
+    .dark-zone.glass { border-color: #0B2A20; }
+    html.dark .dark-zone.glass { border-color: var(--card-line); }
   </style>
 </head>
 <body class="relative overflow-x-hidden">
@@ -188,54 +224,21 @@
   <!-- ══════════════════════════════════════════════════════════
        NAV
   ══════════════════════════════════════════════════════════ -->
-  <nav id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300">
+  <nav id="navbar" class="on-dark fixed top-0 inset-x-0 z-50 transition-all duration-300 text-white">
     <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
       <!-- Logo -->
       <a href="#" class="flex items-center gap-2 group">
-        <svg width="36" height="36" viewBox="100 100 480 480" xmlns="http://www.w3.org/2000/svg" class="rounded-xl shadow-lg shadow-primary/30" style="flex-shrink:0">
-          <defs>
-            <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#13112a"/><stop offset="100%" stop-color="#0f0e1a"/></linearGradient>
-            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6C5CE7"/><stop offset="100%" stop-color="#a29bfe"/></linearGradient>
-            <linearGradient id="ringGrad2" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a29bfe"/><stop offset="100%" stop-color="#7c6ff0"/></linearGradient>
-            <linearGradient id="leafGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a29bfe"/><stop offset="100%" stop-color="#6C5CE7"/></linearGradient>
-            <linearGradient id="glowGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6C5CE7" stop-opacity="0.18"/><stop offset="100%" stop-color="#6C5CE7" stop-opacity="0"/></linearGradient>
-            <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            <filter id="coralGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            <filter id="subtleGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            <clipPath id="iconClip"><rect x="100" y="100" width="480" height="480" rx="108"/></clipPath>
-          </defs>
-          <rect x="100" y="100" width="480" height="480" rx="108" fill="url(#bgGrad)"/>
-          <circle cx="340" cy="340" r="210" fill="url(#glowGrad)" clip-path="url(#iconClip)"/>
-          <circle cx="340" cy="340" r="162" fill="none" stroke="#6C5CE7" stroke-width="28" stroke-opacity="0.12" clip-path="url(#iconClip)"/>
-          <circle cx="340" cy="340" r="162" fill="none" stroke="#a29bfe" stroke-width="22" stroke-opacity="0.10" clip-path="url(#iconClip)"/>
-          <circle cx="340" cy="340" r="162" fill="none" stroke="url(#ringGrad)" stroke-width="22" stroke-linecap="round" stroke-dasharray="818 1018" stroke-dashoffset="-65" transform="rotate(-110 340 340)" clip-path="url(#iconClip)" filter="url(#subtleGlow)"/>
-          <circle cx="340" cy="340" r="162" fill="none" stroke="url(#ringGrad2)" stroke-width="22" stroke-linecap="round" stroke-dasharray="480 1018" stroke-dashoffset="-65" transform="rotate(-110 340 340)" stroke-opacity="0.35" clip-path="url(#iconClip)"/>
-          <circle cx="340" cy="340" r="130" fill="none" stroke="#a29bfe" stroke-width="7" stroke-linecap="round" stroke-dasharray="560 817" stroke-dashoffset="-30" transform="rotate(-95 340 340)" stroke-opacity="0.28" clip-path="url(#iconClip)"/>
-          <g filter="url(#softGlow)" clip-path="url(#iconClip)">
-            <path d="M340 230 C310 250,285 285,288 318 C291 352,315 378,340 390 C365 378,389 352,392 318 C395 285,370 250,340 230 Z" fill="url(#leafGrad)" opacity="0.96"/>
-            <line x1="340" y1="238" x2="340" y2="382" stroke="#0f0e1a" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
-            <path d="M340 275 Q322 270 310 265" stroke="#0f0e1a" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.35"/>
-            <path d="M340 300 Q317 294 303 287" stroke="#0f0e1a" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.35"/>
-            <path d="M340 325 Q318 320 307 314" stroke="#0f0e1a" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.3"/>
-            <path d="M340 275 Q358 270 370 265" stroke="#0f0e1a" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.35"/>
-            <path d="M340 300 Q363 294 377 287" stroke="#0f0e1a" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.35"/>
-            <path d="M340 325 Q362 320 373 314" stroke="#0f0e1a" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.3"/>
-          </g>
-          <circle cx="446" cy="221" r="18" fill="#e17055" filter="url(#coralGlow)" clip-path="url(#iconClip)"/>
-          <circle cx="441" cy="216" r="6" fill="#f5a08a" opacity="0.7" clip-path="url(#iconClip)"/>
-          <circle cx="234" cy="222" r="9" fill="#e17055" opacity="0.55" clip-path="url(#iconClip)"/>
-          <rect x="100" y="100" width="480" height="480" rx="108" fill="none" stroke="#a29bfe" stroke-width="1.5" stroke-opacity="0.18"/>
-        </svg>
-        <span class="text-xl font-black tracking-tight">Macro<span class="text-primary">Tracker</span></span>
+        <svg width="36" height="36" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="rounded-xl" style="flex-shrink:0" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0B2A20"/><path d="M50 78V46" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M50 56C33 56 23 45 23 30C39 30 50 40 50 56Z" fill="#6EE7B7"/><path d="M50 48C50 32 60 21 77 21C77 37 67 48 50 48Z" fill="#A3E635"/></svg>
+        <span class="text-xl font-extrabold tracking-tight">Macro<span class="text-lime-400">Tracker</span></span>
       </a>
 
       <!-- Desktop links -->
-      <div class="hidden md:flex items-center gap-8 text-sm font-medium text-white/60">
+      <div class="hidden md:flex items-center gap-8 text-sm font-semibold text-white/80">
         <a href="#features" class="nav-link hover:text-white transition-colors">Features</a>
         <a href="#how-it-works" class="nav-link hover:text-white transition-colors">How it Works</a>
         <a href="#ai" class="nav-link hover:text-white transition-colors">AI</a>
         <a href="#milo" class="nav-link hover:text-white transition-colors">Milo</a>
-        <a href="#testimonials" class="nav-link hover:text-white transition-colors">Reviews</a>
+        <a href="#compare" class="nav-link hover:text-white transition-colors">Compare</a>
         <a href="#contribute" class="nav-link hover:text-white transition-colors">Contribute</a>
       </div>
 
@@ -243,292 +246,139 @@
       <div class="hidden md:flex items-center gap-3">
         <button id="theme-toggle" onclick="toggleTheme()" class="theme-toggle" aria-label="Toggle theme">
           <span class="theme-toggle-knob">
-            <i class="ph ph-moon" id="theme-icon"></i>
+            <i class="ph ph-sun" id="theme-icon"></i>
           </span>
         </button>
-        <a href="#download" class="inline-flex items-center gap-2 bg-pill-grad text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-primary/30 hover:scale-105 active:scale-95 transition-transform">
-          <i class="ph ph-device-mobile-camera"></i>
+        <a href="#download" class="btn-lime inline-flex items-center gap-2 text-sm font-extrabold px-5 py-2.5 rounded-xl">
+          <i class="ph-bold ph-device-mobile-camera"></i>
           Get the App
         </a>
       </div>
 
-      <!-- Mobile hamburger -->
-      <button id="hamburger" class="md:hidden text-white/70 hover:text-white">
-        <i class="ph ph-list text-2xl"></i>
-      </button>
+      <!-- Mobile: theme toggle + hamburger -->
+      <div class="md:hidden flex items-center gap-3">
+        <button onclick="toggleTheme()" class="theme-toggle" aria-label="Toggle theme">
+          <span class="theme-toggle-knob"><i class="ph ph-sun" data-theme-icon></i></span>
+        </button>
+        <button id="hamburger" class="text-white/80 hover:text-white" aria-label="Menu">
+          <i class="ph ph-list text-2xl"></i>
+        </button>
+      </div>
     </div>
 
     <!-- Mobile menu -->
-    <div id="mobile-menu" class="md:hidden hidden glass border-t border-border">
-      <div class="flex flex-col px-6 py-4 gap-5 text-sm font-medium text-white/70">
+    <div id="mobile-menu" class="md:hidden hidden block-emerald border-t border-white/10">
+      <div class="flex flex-col px-6 py-4 gap-5 text-sm font-semibold text-white/80">
         <a href="#features" class="hover:text-white">Features</a>
         <a href="#how-it-works" class="hover:text-white">How it Works</a>
         <a href="#ai" class="hover:text-white">AI</a>
         <a href="#milo" class="hover:text-white">Milo</a>
-        <a href="#testimonials" class="hover:text-white">Reviews</a>
+        <a href="#compare" class="hover:text-white">Compare</a>
         <a href="#contribute" class="hover:text-white">Contribute</a>
-        <a href="#download" class="bg-pill-grad text-white font-semibold px-4 py-2.5 rounded-xl text-center">Get the App</a>
+        <a href="#download" class="btn-lime font-extrabold px-4 py-2.5 rounded-xl text-center">Get the App</a>
       </div>
     </div>
   </nav>
 
 
   <!-- ══════════════════════════════════════════════════════════
-       HERO
+       HERO (an emerald block with a rounded bottom edge)
   ══════════════════════════════════════════════════════════ -->
-  <section id="hero" class="relative min-h-screen flex items-center pt-24 pb-20 overflow-hidden noise">
-    <!-- Background blobs -->
-    <div class="blob w-[600px] h-[600px] bg-primary top-[-200px] left-[-200px]"></div>
-    <div class="blob w-[400px] h-[400px] bg-accent top-[40%] right-[-150px]"></div>
+  <section id="hero" class="on-dark block-emerald hero-block relative lg:min-h-[94vh] flex items-center pt-28 pb-24 md:pb-28 overflow-hidden">
+    <!-- a soft light pool behind the film -->
+    <div class="absolute w-[900px] h-[700px] right-[-200px] top-[-100px] rounded-full pointer-events-none" style="background:radial-gradient(closest-side, rgba(110,231,183,.22), transparent)"></div>
 
-    <div class="relative z-10 max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-16 items-center">
-      <!-- Left: Copy -->
+    <div class="relative z-10 max-w-7xl mx-auto px-6 w-full grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-14 items-center">
+      <!-- Left: copy -->
       <div>
-        <!-- Pill badge -->
-        <div data-aos="fade-down" data-aos-duration="600" class="inline-flex items-center gap-2 bg-primary/20 border border-primary/30 text-primary-light text-xs font-semibold px-4 py-1.5 rounded-full mb-6">
-          <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse inline-block"></span>
-          AI-powered nutrition tracking
+        <div data-aos="fade-down" data-aos-duration="600" class="inline-flex items-center gap-2 bg-white/10 border border-white/25 text-lime-300 text-xs font-bold px-4 py-1.5 rounded-full mb-6">
+          <span class="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse inline-block"></span>
+          Free · no paywalls · no ads
         </div>
 
-        <h1 data-aos="fade-up" data-aos-duration="700" data-aos-delay="100" class="text-5xl md:text-6xl lg:text-7xl font-black leading-[1.08] tracking-tight mb-6">
-          Know your<br />
-          <span class="grad-text">fuel.</span><br />
-          Own your<br />
-          <span class="grad-text">gains.</span>
+        <h1 data-aos="fade-up" data-aos-duration="700" data-aos-delay="100" class="text-5xl md:text-6xl font-extrabold leading-[1.05] tracking-tight mb-6">
+          No paywalls.<br />
+          No ads.<br />
+          Just your <span class="swash">macros.</span>
         </h1>
 
-        <p data-aos="fade-up" data-aos-duration="700" data-aos-delay="200" class="text-white/55 text-lg leading-relaxed mb-10 max-w-md">
-          Track calories, protein, carbs, fat &amp; fiber with AI-assisted recipe parsing. Beautiful daily summaries. Zero friction logging.
+        <p data-aos="fade-up" data-aos-duration="700" data-aos-delay="200" class="text-white/80 text-lg leading-relaxed mb-7 max-w-md">
+          Calories, protein, carbs, fat &amp; fiber. Log by voice, scan your food, and let Milo suggest what to eat next. Every feature free, forever.
         </p>
+
+        <ul data-aos="fade-up" data-aos-duration="700" data-aos-delay="250" class="space-y-2.5 mb-9 text-base font-medium">
+          <li class="flex items-center gap-3 text-white/90"><i class="ph-fill ph-check-circle text-lime-400 text-xl"></i>Log and track every meal, free</li>
+          <li class="flex items-center gap-3 text-white/90"><i class="ph-fill ph-check-circle text-lime-400 text-xl"></i>Voice logging and food scan, free</li>
+          <li class="flex items-center gap-3 text-white/90"><i class="ph-fill ph-check-circle text-lime-400 text-xl"></i>Milo plans what to eat next</li>
+        </ul>
 
         <!-- CTAs -->
-        <div data-aos="fade-up" data-aos-duration="700" data-aos-delay="300" class="flex flex-wrap gap-4 mb-12">
-          <a href="https://github.com/nallapaneni-sreehari/macro-tracker/releases/latest/download/MacroTracker.apk" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2.5 bg-pill-grad text-white font-bold px-7 py-4 rounded-2xl shadow-xl shadow-primary/40 hover:scale-105 active:scale-95 transition-transform text-base">
-            <i class="ph ph-android-logo text-xl"></i>
+        <div data-aos="fade-up" data-aos-duration="700" data-aos-delay="300" class="flex flex-wrap gap-4 mb-8">
+          <a href="https://github.com/nallapaneni-sreehari/macro-tracker/releases/latest/download/MacroTracker.apk" target="_blank" rel="noopener noreferrer" class="btn-lime inline-flex items-center gap-2.5 font-extrabold px-7 py-4 rounded-2xl text-base">
+            <i class="ph-bold ph-android-logo text-xl"></i>
             Download APK
           </a>
-          <a href="#how-it-works" class="inline-flex items-center gap-2.5 bg-white/5 border border-white/10 text-white/80 font-semibold px-7 py-4 rounded-2xl hover:bg-white/10 transition-colors text-base">
-            <i class="ph ph-play-circle text-xl"></i>
-            See how it works
-          </a>
+          <button type="button" id="hero-sound" class="inline-flex items-center gap-2.5 border-2 border-white/40 text-white font-bold px-7 py-4 rounded-2xl hover:bg-white/10 transition-colors text-base">
+            <i class="ph ph-speaker-slash text-xl"></i>
+            Turn on sound
+          </button>
         </div>
+
         <!-- Availability note -->
-        <p data-aos="fade-up" data-aos-duration="600" data-aos-delay="380" class="text-white/30 text-xs mb-12 flex items-center gap-1.5 flex-wrap">
-          <i class="ph ph-android-logo text-white/40"></i> Android APK · direct install &nbsp;·&nbsp;
-          <i class="ph ph-google-play-logo text-white/40"></i> Google Play <span class="bg-white/10 text-white/50 text-[10px] font-semibold px-2 py-0.5 rounded-full">Coming soon</span>
+        <p data-aos="fade-up" data-aos-duration="600" data-aos-delay="380" class="text-white/60 text-xs flex items-center gap-1.5 flex-wrap">
+          <i class="ph ph-android-logo"></i> Android APK · direct install &nbsp;·&nbsp;
+          <i class="ph ph-google-play-logo"></i> Google Play <span class="bg-white/10 text-white/80 text-[10px] font-bold px-2 py-0.5 rounded-full">Coming soon</span>
         </p>
-
-        <!-- Tech stack badges -->
-        <div data-aos="fade-up" data-aos-duration="600" data-aos-delay="400" class="flex flex-wrap gap-3">
-          <span class="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 text-white/60 text-xs font-medium px-3 py-1.5 rounded-full">
-            <i class="ph ph-device-mobile text-primary-light"></i> Ionic + Angular
-          </span>
-          <span class="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 text-white/60 text-xs font-medium px-3 py-1.5 rounded-full">
-            <i class="ph ph-brain text-primary-light"></i> GPT-4o Powered
-          </span>
-          <span class="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 text-white/60 text-xs font-medium px-3 py-1.5 rounded-full">
-            <i class="ph ph-lock text-green-400"></i> Self-hosted &amp; Private
-          </span>
-          <span class="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 text-white/60 text-xs font-medium px-3 py-1.5 rounded-full">
-            <i class="ph ph-open-source-logo text-primary-light"></i> Open Source
-          </span>
-        </div>
       </div>
 
-      <!-- Right: Phone mockup -->
-      <div data-aos="fade-left" data-aos-duration="900" data-aos-delay="200" class="flex justify-center lg:justify-end">
-        <div class="relative animate-float">
-          <!-- Glow rings -->
-          <div class="absolute inset-0 rounded-[48px] bg-primary/30 blur-3xl scale-110"></div>
-
-          <!-- Phone shell -->
-          <div class="phone-shine relative w-[300px] h-[620px] bg-card rounded-[44px] border-2 border-white/10 shadow-2xl shadow-primary/20 overflow-hidden">
-            <!-- Notch -->
-            <div class="absolute top-3 left-1/2 -translate-x-1/2 w-24 h-6 bg-surface rounded-full z-10"></div>
-
-            <!-- Screen content -->
-            <div class="dark-zone absolute inset-0 p-4 pt-12 overflow-hidden">
-
-              <!-- Header row -->
-              <div class="flex items-center justify-between mb-3">
-                <div>
-                  <p class="text-[10px] text-white/40">Good morning, Alex 👋</p>
-                  <p class="text-sm font-black text-white">Today's Macros</p>
-                </div>
-                <span class="flex items-center gap-1 text-[9px] font-bold bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full">
-                  <i class="ph ph-check-circle text-[10px]"></i> On Track
-                </span>
-              </div>
-
-              <!-- Calorie ring -->
-              <div class="flex justify-center mb-3">
-                <div class="relative w-[90px] h-[90px]">
-                  <svg viewBox="0 0 90 90" class="w-full h-full" style="transform:rotate(-90deg)">
-                    <defs>
-                      <linearGradient id="mockRing" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#e17055"/>
-                        <stop offset="100%" stop-color="#fdcb6e"/>
-                      </linearGradient>
-                    </defs>
-                    <circle cx="45" cy="45" r="38" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" stroke-linecap="round"/>
-                    <circle cx="45" cy="45" r="38" fill="none" stroke="url(#mockRing)" stroke-width="7" stroke-linecap="round"
-                      stroke-dasharray="239 239" stroke-dashoffset="43" class="bar-fill"/>
-                  </svg>
-                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <p class="text-base font-black text-white leading-none">1,640</p>
-                    <p class="text-[8px] text-white/40 uppercase tracking-wide">kcal</p>
-                    <p class="text-[8px] text-orange-400 font-bold">360 left</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 2×2 Macro tiles -->
-              <div class="grid grid-cols-2 gap-1.5 mb-3">
-
-                <!-- Protein -->
-                <div class="rounded-xl p-2" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08)">
-                  <div class="flex items-center gap-1.5 mb-1.5">
-                    <span class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,#00b894,#00cec9)">
-                      <i class="ph ph-fish text-white" style="font-size:9px"></i>
-                    </span>
-                    <div class="flex-1 min-w-0">
-                      <p class="text-[8px] text-white/40 uppercase tracking-wide leading-none">Protein</p>
-                      <p class="text-[10px] font-black text-white leading-none">118g<span class="text-white/30 font-normal">/150g</span></p>
-                    </div>
-                    <span class="text-[8px] font-bold px-1 py-0.5 rounded" style="background:rgba(0,184,148,0.2);color:#00b894">79%</span>
-                  </div>
-                  <div class="h-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.08)">
-                    <div class="h-full rounded-full bar-fill" style="width:79%;background:linear-gradient(90deg,#00b894,#00cec9);animation-delay:.1s"></div>
-                  </div>
-                </div>
-
-                <!-- Carbs -->
-                <div class="rounded-xl p-2" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08)">
-                  <div class="flex items-center gap-1.5 mb-1.5">
-                    <span class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,#fdcb6e,#e17055)">
-                      <i class="ph ph-bread text-white" style="font-size:9px"></i>
-                    </span>
-                    <div class="flex-1 min-w-0">
-                      <p class="text-[8px] text-white/40 uppercase tracking-wide leading-none">Carbs</p>
-                      <p class="text-[10px] font-black text-white leading-none">195g<span class="text-white/30 font-normal">/250g</span></p>
-                    </div>
-                    <span class="text-[8px] font-bold px-1 py-0.5 rounded" style="background:rgba(253,203,110,0.2);color:#c5880a">78%</span>
-                  </div>
-                  <div class="h-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.08)">
-                    <div class="h-full rounded-full bar-fill" style="width:78%;background:linear-gradient(90deg,#fdcb6e,#e17055);animation-delay:.2s"></div>
-                  </div>
-                </div>
-
-                <!-- Fat -->
-                <div class="rounded-xl p-2" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08)">
-                  <div class="flex items-center gap-1.5 mb-1.5">
-                    <span class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,#a29bfe,#6c5ce7)">
-                      <i class="ph ph-drop text-white" style="font-size:9px"></i>
-                    </span>
-                    <div class="flex-1 min-w-0">
-                      <p class="text-[8px] text-white/40 uppercase tracking-wide leading-none">Fat</p>
-                      <p class="text-[10px] font-black text-white leading-none">52g<span class="text-white/30 font-normal">/65g</span></p>
-                    </div>
-                    <span class="text-[8px] font-bold px-1 py-0.5 rounded" style="background:rgba(108,92,231,0.2);color:#a29bfe">80%</span>
-                  </div>
-                  <div class="h-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.08)">
-                    <div class="h-full rounded-full bar-fill" style="width:80%;background:linear-gradient(90deg,#a29bfe,#6c5ce7);animation-delay:.3s"></div>
-                  </div>
-                </div>
-
-                <!-- Fiber -->
-                <div class="rounded-xl p-2" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08)">
-                  <div class="flex items-center gap-1.5 mb-1.5">
-                    <span class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,#55efc4,#00b894)">
-                      <i class="ph ph-leaf text-white" style="font-size:9px"></i>
-                    </span>
-                    <div class="flex-1 min-w-0">
-                      <p class="text-[8px] text-white/40 uppercase tracking-wide leading-none">Fiber</p>
-                      <p class="text-[10px] font-black text-white leading-none">18g<span class="text-white/30 font-normal">/30g</span></p>
-                    </div>
-                    <span class="text-[8px] font-bold px-1 py-0.5 rounded" style="background:rgba(85,239,196,0.2);color:#00a381">60%</span>
-                  </div>
-                  <div class="h-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.08)">
-                    <div class="h-full rounded-full bar-fill" style="width:60%;background:linear-gradient(90deg,#55efc4,#00b894);animation-delay:.4s"></div>
-                  </div>
-                </div>
-
-              </div>
-
-              <!-- Water -->
-              <div class="flex items-center justify-between rounded-xl px-3 py-2 mb-3" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08)">
-                <div class="flex items-center gap-2">
-                  <i class="ph-fill ph-drop text-blue-400" style="font-size:14px"></i>
-                  <div>
-                    <p class="text-[10px] font-semibold text-white">Water</p>
-                    <p class="text-[8px] text-white/40">1.75 / 3.0 L</p>
-                  </div>
-                </div>
-                <div class="flex gap-0.5">
-                  <div class="w-3 h-5 rounded-sm bg-blue-500"></div>
-                  <div class="w-3 h-5 rounded-sm bg-blue-500"></div>
-                  <div class="w-3 h-5 rounded-sm bg-blue-500 opacity-50"></div>
-                  <div class="w-3 h-5 rounded-sm" style="background:rgba(255,255,255,0.1)"></div>
-                  <div class="w-3 h-5 rounded-sm" style="background:rgba(255,255,255,0.1)"></div>
-                </div>
-              </div>
-
-              <!-- Meals -->
-              <div class="space-y-1.5">
-                <div class="flex items-center gap-2 rounded-xl px-2.5 py-1.5" style="background:rgba(255,255,255,0.04)">
-                  <div class="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(108,92,231,0.25)">
-                    <i class="ph ph-sun text-primary" style="font-size:10px"></i>
-                  </div>
-                  <div class="flex-1">
-                    <p class="text-[10px] font-semibold text-white">Breakfast</p>
-                    <p class="text-[8px] text-white/40">480 cal</p>
-                  </div>
-                  <i class="ph ph-check-circle text-green-400" style="font-size:12px"></i>
-                </div>
-                <div class="flex items-center gap-2 rounded-xl px-2.5 py-1.5" style="background:rgba(255,255,255,0.04)">
-                  <div class="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(225,112,85,0.25)">
-                    <i class="ph ph-fork-knife text-orange-400" style="font-size:10px"></i>
-                  </div>
-                  <div class="flex-1">
-                    <p class="text-[10px] font-semibold text-white">Lunch</p>
-                    <p class="text-[8px] text-white/40">620 cal</p>
-                  </div>
-                  <i class="ph ph-check-circle text-green-400" style="font-size:12px"></i>
-                </div>
-              </div>
+      <!-- Right: the launch film. Laptops get the 16:9 cut, phones the 9:16 cut. -->
+      <div data-aos="fade-left" data-aos-duration="900" data-aos-delay="150">
+        <!-- 16:9, lg and up -->
+        <div class="hidden lg:block relative">
+          <div class="relative rounded-3xl overflow-hidden bg-black ring-1 ring-black/20 shadow-[0_30px_70px_rgba(2,20,14,0.45)]">
+            <div class="flex items-center gap-2 px-4 py-3 bg-ink border-b border-white/5">
+              <span class="w-2.5 h-2.5 rounded-full bg-white/20"></span><span class="w-2.5 h-2.5 rounded-full bg-white/20"></span><span class="w-2.5 h-2.5 rounded-full bg-white/20"></span>
+              <span class="ml-3 text-xs font-semibold" style="color:rgba(255,255,255,.55)">MacroTracker · launch film · 0:46</span>
             </div>
-
-            <!-- Home bar -->
-            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 w-28 h-1 bg-white/20 rounded-full"></div>
-          </div>
-
-          <!-- Floating badges -->
-          <div class="absolute -left-14 top-[6rem] glass rounded-2xl px-4 py-2.5 flex items-center gap-2 shadow-xl">
-            <div class="w-8 h-8 rounded-xl bg-green-500/20 flex items-center justify-center">
-              <i class="ph ph-lightning text-green-400 text-sm"></i>
-            </div>
-            <div>
-              <p class="text-[11px] font-bold">Goal Hit!</p>
-              <p class="text-[10px] text-white/40">Protein 💪</p>
+            <div class="relative aspect-video" data-hero-player>
+              <video class="w-full h-full object-cover cursor-pointer" data-src="/media/launch-16x9.mp4" poster="/media/launch-16x9-poster.jpg" loop playsinline preload="none" aria-label="MacroTracker launch film: no paywalls, free voice logging and food scan, no ads"></video>
+              <div data-paused class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none transition-opacity duration-300">
+                <span class="w-20 h-20 rounded-full bg-black/45 backdrop-blur flex items-center justify-center text-white"><i class="ph-fill ph-play text-4xl"></i></span>
+              </div>
+              <div data-tap class="absolute left-1/2 -translate-x-1/2 bottom-4 z-20 items-center gap-2 bg-black/60 backdrop-blur text-white text-sm font-semibold px-4 py-2 rounded-full pointer-events-none" style="display:none">
+                <i class="ph ph-hand-tap text-lg"></i> Tap anywhere for sound
+              </div>
+              <button type="button" data-mute aria-label="Turn sound off" class="absolute bottom-4 right-4 z-20 w-11 h-11 rounded-full bg-black/55 backdrop-blur text-white flex items-center justify-center hover:bg-black/75 transition-colors">
+                <i class="ph ph-speaker-high text-xl"></i>
+              </button>
             </div>
           </div>
+          <img src="/brand/milo-happy.svg" alt="" class="milo-peek w-36 -left-14 -bottom-16" />
+          <p class="mt-5 pl-24 text-sm text-white/70"><span class="text-lime-300 font-bold">▶ The 46-second launch film</span> · tap the video to pause</p>
+        </div>
 
-          <div class="absolute -right-14 bottom-[10rem] glass rounded-2xl px-4 py-2.5 flex items-center gap-2 shadow-xl">
-            <div class="w-8 h-8 rounded-xl bg-primary/20 flex items-center justify-center">
-              <i class="ph ph-brain text-primary-light text-sm"></i>
+        <!-- 9:16, below lg -->
+        <div class="lg:hidden flex justify-center">
+          <div class="relative">
+            <div class="relative w-[270px] sm:w-[310px] rounded-[3rem] p-3 bg-gradient-to-br from-[#2a332f] via-[#0b100e] to-[#1b2420] shadow-[0_30px_60px_rgba(2,20,14,0.45)] ring-1 ring-black/20">
+              <div class="absolute top-6 left-1/2 -translate-x-1/2 w-24 h-6 rounded-full bg-black z-30 pointer-events-none"></div>
+              <div class="relative rounded-[2.4rem] overflow-hidden bg-black aspect-[9/16]" data-hero-player>
+                <video class="w-full h-full object-cover cursor-pointer" data-src="/media/launch-9x16.mp4" poster="/media/launch-9x16-poster.jpg" loop playsinline preload="none" aria-label="MacroTracker launch film: no paywalls, free voice logging and food scan, no ads"></video>
+                <div data-paused class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none transition-opacity duration-300">
+                  <span class="w-16 h-16 rounded-full bg-black/45 backdrop-blur flex items-center justify-center text-white"><i class="ph-fill ph-play text-3xl"></i></span>
+                </div>
+                <div data-tap class="absolute left-1/2 -translate-x-1/2 bottom-16 z-20 items-center gap-2 bg-black/60 backdrop-blur text-white text-xs font-semibold px-3.5 py-2 rounded-full whitespace-nowrap pointer-events-none" style="display:none">
+                  <i class="ph ph-hand-tap text-base"></i> Tap for sound
+                </div>
+                <button type="button" data-mute aria-label="Turn sound off" class="absolute bottom-4 right-4 z-20 w-11 h-11 rounded-full bg-black/55 backdrop-blur text-white flex items-center justify-center hover:bg-black/75 transition-colors">
+                  <i class="ph ph-speaker-high text-xl"></i>
+                </button>
+              </div>
             </div>
-            <div>
-              <p class="text-[11px] font-bold">AI Parsed</p>
-              <p class="text-[10px] text-white/40">12 items ✨</p>
-            </div>
+            <img src="/brand/milo-happy.svg" alt="" class="milo-peek w-24 -left-12 bottom-10" />
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Scroll indicator -->
-    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-white/30 text-xs animate-bounce">
-      <i class="ph ph-caret-down text-lg"></i>
     </div>
   </section>
 
@@ -536,8 +386,7 @@
   <!-- ══════════════════════════════════════════════════════════
        STATS BAR
   ══════════════════════════════════════════════════════════ -->
-  <section class="py-10 border-y border-border relative overflow-hidden">
-    <div class="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-accent/5"></div>
+  <section class="py-14 relative overflow-hidden">
     <div class="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center relative z-10">
       <div data-aos="fade-up" data-aos-delay="0">
         <p class="text-4xl font-black grad-text mb-1">5+</p>
@@ -557,8 +406,6 @@
       </div>
     </div>
   </section>
-
-
   <!-- ══════════════════════════════════════════════════════════
        FEATURES
   ══════════════════════════════════════════════════════════ -->
@@ -572,7 +419,7 @@
           <i class="ph ph-star-four text-sm"></i>
           Everything you need
         </div>
-        <h2 class="text-4xl md:text-5xl font-black mb-4">Built for <span class="grad-text">real results</span></h2>
+        <h2 class="text-4xl md:text-5xl font-black mb-4">Built for <span class="mark">real results</span></h2>
         <p class="text-white/50 text-lg max-w-xl mx-auto">Not just a calorie counter. A full nutrition command center in your pocket.</p>
       </div>
 
@@ -626,7 +473,7 @@
 
         <!-- F5 -->
         <div data-aos="fade-up" data-aos-delay="80" class="glass rounded-3xl p-7 hover:border-primary/40 transition-colors group cursor-default">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-violet-500 flex items-center justify-center mb-5 shadow-lg shadow-purple-500/30 group-hover:scale-110 transition-transform">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-lime-500 to-green-600 flex items-center justify-center mb-5 shadow-lg shadow-green-500/30 group-hover:scale-110 transition-transform">
             <i class="ph ph-clock-counter-clockwise text-white text-2xl"></i>
           </div>
           <h3 class="text-lg font-bold mb-2">Full History Log</h3>
@@ -650,9 +497,7 @@
         <div data-aos="fade-up" data-aos-delay="0" class="glass rounded-3xl p-7 lg:col-span-3 md:col-span-2 hover:border-primary/40 transition-colors group cursor-default relative overflow-hidden">
           <div class="absolute inset-0 bg-hero-grad opacity-60 pointer-events-none"></div>
           <div class="relative z-10 flex flex-col md:flex-row gap-6 items-start md:items-center">
-            <div class="w-14 h-14 rounded-2xl bg-pill-grad flex items-center justify-center flex-shrink-0 shadow-xl shadow-primary/40 group-hover:scale-110 transition-transform">
-              <i class="ph ph-sparkle text-white text-2xl"></i>
-            </div>
+            <img src="/brand/milo-happy.svg" alt="Milo" class="w-16 h-16 flex-shrink-0 group-hover:scale-110 transition-transform" />
             <div class="flex-1">
               <div class="flex items-center gap-2 mb-2">
                 <h3 class="text-lg font-bold">Milo — Your AI Nutrition Coach</h3>
@@ -684,7 +529,7 @@
           <i class="ph ph-steps text-sm"></i>
           Simple workflow
         </div>
-        <h2 class="text-4xl md:text-5xl font-black mb-4">Up and running in <span class="grad-text">60 seconds</span></h2>
+        <h2 class="text-4xl md:text-5xl font-black mb-4">Up and running in <span class="mark">60 seconds</span></h2>
         <p class="text-white/50 text-lg max-w-lg mx-auto">Three steps between you and crystal-clear nutrition clarity.</p>
       </div>
 
@@ -740,7 +585,7 @@
 
       <!-- Left: AI terminal card -->
       <div data-aos="fade-right" data-aos-duration="800" class="order-2 lg:order-1">
-        <div class="glass rounded-3xl overflow-hidden shadow-2xl shadow-primary/20">
+        <div class="glass rounded-3xl overflow-hidden">
           <!-- Terminal header -->
           <div class="flex items-center gap-2 px-5 py-4 border-b border-border">
             <div class="w-3 h-3 rounded-full bg-red-500"></div>
@@ -798,7 +643,7 @@
             <i class="ph ph-sparkle text-sm"></i>
             Powered by GPT-4o mini
           </div>
-          <h2 class="text-4xl md:text-5xl font-black mb-6">Describe food.<br /><span class="grad-text">Get macros.</span></h2>
+          <h2 class="text-4xl md:text-5xl font-black mb-6">Describe food.<br /><span class="mark">Get macros.</span></h2>
           <p class="text-white/55 text-lg leading-relaxed mb-8">
             Stop manually searching every ingredient. Type a meal description — even complicated recipes or Indian home cooking — and our AI instantly returns a complete nutritional breakdown per ingredient.
           </p>
@@ -828,7 +673,7 @@
           <i class="ph ph-sparkle text-sm"></i>
           Meet your AI nutrition coach
         </div>
-        <h2 class="text-4xl md:text-5xl font-black mb-4">Say hello to <span class="grad-text">Milo.</span></h2>
+        <h2 class="text-4xl md:text-5xl font-black mb-4">Say hello to <span class="mark">Milo.</span></h2>
         <p class="text-white/50 text-lg max-w-xl mx-auto">Context-aware, always personal. Milo lives on your home screen and knows your data — not generic advice.</p>
       </div>
 
@@ -865,8 +710,8 @@
               </div>
             </li>
             <li class="flex items-start gap-4">
-              <div class="w-11 h-11 rounded-2xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
-                <i class="ph ph-brain text-purple-400 text-xl"></i>
+              <div class="w-11 h-11 rounded-2xl bg-teal-500/15 flex items-center justify-center flex-shrink-0">
+                <i class="ph ph-brain text-teal-500 text-xl"></i>
               </div>
               <div>
                 <p class="font-bold mb-1">Persistent conversation memory</p>
@@ -887,14 +732,12 @@
 
         <!-- Right: Chat UI mockup -->
         <div data-aos="fade-left" data-aos-duration="800" data-aos-delay="150">
-          <div class="dark-zone glass rounded-3xl overflow-hidden shadow-2xl shadow-primary/20">
+          <div class="on-dark dark-zone glass rounded-3xl overflow-hidden">
 
             <!-- Header -->
             <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-pill-grad flex items-center justify-center shadow-lg shadow-primary/40">
-                  <i class="ph ph-sparkle text-white text-lg"></i>
-                </div>
+                <img src="/brand/milo-happy.svg" alt="" class="w-10 h-10" />
                 <div>
                   <p class="text-sm font-bold text-white">Milo</p>
                   <div class="flex items-center gap-1.5">
@@ -911,9 +754,7 @@
 
               <!-- Milo greeting -->
               <div class="flex items-start gap-3">
-                <div class="w-7 h-7 rounded-lg bg-primary/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <i class="ph ph-sparkle text-primary-light text-xs"></i>
-                </div>
+                <img src="/brand/milo-happy.svg" alt="" class="w-7 h-7 flex-shrink-0 mt-0.5" />
                 <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm px-4 py-3 max-w-[80%]">
                   <p class="text-xs text-white/80 leading-relaxed">Hey Alex! 👋 You've had a solid day — 1,640 kcal logged. How can I help?</p>
                 </div>
@@ -928,9 +769,7 @@
 
               <!-- Milo response -->
               <div class="flex items-start gap-3">
-                <div class="w-7 h-7 rounded-lg bg-primary/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <i class="ph ph-sparkle text-primary-light text-xs"></i>
-                </div>
+                <img src="/brand/milo-happy.svg" alt="" class="w-7 h-7 flex-shrink-0 mt-0.5" />
                 <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm px-4 py-3 max-w-[85%]">
                   <p class="text-xs text-white/80 leading-relaxed mb-2">You're at <span class="text-green-400 font-semibold">118g / 150g</span> — 79% there! 💪 You need <span class="font-semibold text-white">32g more</span>. Any of these would finish it off:</p>
                   <div class="flex flex-wrap gap-1.5">
@@ -950,9 +789,7 @@
 
               <!-- Milo response 2 -->
               <div class="flex items-start gap-3">
-                <div class="w-7 h-7 rounded-lg bg-primary/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <i class="ph ph-sparkle text-primary-light text-xs"></i>
-                </div>
+                <img src="/brand/milo-happy.svg" alt="" class="w-7 h-7 flex-shrink-0 mt-0.5" />
                 <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm px-4 py-3 max-w-[85%]">
                   <p class="text-xs text-white/80 leading-relaxed">Based on your profile, your TDEE is approx. <span class="text-orange-400 font-semibold">2,650 kcal/day</span>. At your 2,000 kcal goal you're in a healthy <span class="font-semibold text-white">~650 cal deficit</span> — right on track for steady fat loss. 🔥</p>
                 </div>
@@ -993,7 +830,7 @@
           <i class="ph ph-heart text-sm"></i>
           Loved by users
         </div>
-        <h2 class="text-4xl md:text-5xl font-black mb-4">Real people, <span class="grad-text">real results</span></h2>
+        <h2 class="text-4xl md:text-5xl font-black mb-4">Real people, <span class="mark">real results</span></h2>
       </div>
 
       <div data-aos="fade-up" data-aos-delay="100" class="swiper testimonialSwiper pb-14">
@@ -1007,7 +844,7 @@
               </div>
               <p class="text-white/70 text-sm leading-relaxed mb-6">"The AI recipe parser is unreal. I typed 'Mom's aloo paratha with butter and pickle' and it gave me a perfect breakdown. No other app does this."</p>
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-violet-400 to-purple-600 flex items-center justify-center font-bold text-sm">RA</div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-bold text-sm text-white">RA</div>
                 <div>
                   <p class="text-sm font-semibold">Rahul A.</p>
                   <p class="text-xs text-white/40">Software Engineer, Mumbai</p>
@@ -1024,7 +861,7 @@
               </div>
               <p class="text-white/70 text-sm leading-relaxed mb-6">"Finally an app that actually tracks fiber. I've been trying to hit 35g/day and the progress bar makes it so satisfying. Clean UI too."</p>
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-rose-600 flex items-center justify-center font-bold text-sm">SK</div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-rose-600 flex items-center justify-center font-bold text-sm text-white">SK</div>
                 <div>
                   <p class="text-sm font-semibold">Sara K.</p>
                   <p class="text-xs text-white/40">Dietitian, Bangalore</p>
@@ -1041,7 +878,7 @@
               </div>
               <p class="text-white/70 text-sm leading-relaxed mb-6">"Meal templates changed my routine. I bulk-cook on Sundays and now re-applying my prep meals to a new day takes literally 2 taps."</p>
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-cyan-600 flex items-center justify-center font-bold text-sm">MJ</div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-cyan-600 flex items-center justify-center font-bold text-sm text-white">MJ</div>
                 <div>
                   <p class="text-sm font-semibold">Marcus J.</p>
                   <p class="text-xs text-white/40">Personal Trainer, London</p>
@@ -1058,7 +895,7 @@
               </div>
               <p class="text-white/70 text-sm leading-relaxed mb-6">"Been using it for 3 months on a cut. Down 8kg. The history view keeps me accountable — seeing all those green 'Goal ✓' labels is addicting."</p>
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center font-bold text-sm">AP</div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center font-bold text-sm text-white">AP</div>
                 <div>
                   <p class="text-sm font-semibold">Ananya P.</p>
                   <p class="text-xs text-white/40">Student, Delhi</p>
@@ -1081,63 +918,71 @@
     <div class="blob w-[400px] h-[400px] bg-primary bottom-0 right-[-100px]"></div>
 
     <div class="max-w-5xl mx-auto px-6 relative z-10">
-      <div class="text-center mb-16" data-aos="fade-up">
-        <div class="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 text-primary-light text-xs font-semibold px-4 py-1.5 rounded-full mb-4">
-          <i class="ph ph-open-source-logo text-sm"></i>
-          Open Source &amp; Free
-        </div>
-        <h2 class="text-4xl md:text-5xl font-black mb-4">100% Free.<br /><span class="grad-text">Forever.</span></h2>
-        <p class="text-white/50 text-lg max-w-lg mx-auto">MacroTracker is open source. Every feature — including AI recipe parsing — is completely free, no strings attached.</p>
-      </div>
-
-      <div class="flex justify-center">
-        <!-- Free — all features included (open source) -->
-        <div data-aos="fade-up" data-aos-delay="0" class="glass rounded-3xl p-8 flex flex-col w-full max-w-3xl">
-          <div class="mb-6">
-            <p class="text-xs font-semibold text-primary-light uppercase tracking-widest mb-2">Open Source — Free Forever</p>
-            <div class="flex items-end gap-1 mb-3">
-              <span class="text-5xl font-black grad-text">$0</span>
-              <span class="text-white/40 mb-2">/forever</span>
+      <!-- Comparison: other apps vs MacroTracker -->
+      <div id="compare" class="scroll-mt-28" data-aos="fade-up">
+        <div class="glass rounded-3xl overflow-hidden max-w-4xl mx-auto text-sm md:text-base">
+          <!-- header -->
+          <div class="grid grid-cols-[1.35fr_1fr_1fr] items-stretch">
+            <div class="px-4 md:px-6 py-5 text-xs font-semibold uppercase tracking-widest text-white/40 flex items-end">Feature</div>
+            <div class="px-3 md:px-6 py-5 text-xs font-semibold uppercase tracking-widest text-white/40 flex items-end justify-center text-center">Most calorie apps</div>
+            <div class="px-3 md:px-6 py-5 bg-primary/15 border-x border-primary/30 flex flex-col items-center justify-end gap-1.5 text-center">
+              <svg width="30" height="30" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="rounded-lg" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#065F46"/><path d="M50 78V46" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M50 56C33 56 23 45 23 30C39 30 50 40 50 56Z" fill="#6EE7B7"/><path d="M50 48C50 32 60 21 77 21C77 37 67 48 50 48Z" fill="#A3E635"/></svg>
+              <span class="text-xs font-bold uppercase tracking-widest text-primary-light">MacroTracker</span>
             </div>
-            <p class="text-white/50 text-sm">Everything, unlocked, for everyone. No account required.</p>
           </div>
-          <ul class="space-y-3 flex-1 mb-8 text-sm">
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>Full macro tracking (5 macros)</li>
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>Unlimited meals &amp; food items</li>
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>Meal templates (save &amp; reuse)</li>
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>Water intake tracker</li>
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>Full history log</li>
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>AI Recipe Parser (GPT-4o)</li>
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>Cloud sync via self-hosted server</li>
-            <li class="flex items-center gap-3 text-white/70"><i class="ph ph-check text-green-400 font-bold"></i>Open source — fork &amp; extend freely</li>
-          </ul>
-          <a href="#download" class="block text-center bg-pill-grad text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-transform">Get Started Free</a>
-        </div>
-
-        <!-- Pro plan commented out — app is open source and free
-        <div data-aos="fade-up" data-aos-delay="120" class="relative rounded-3xl p-px bg-pill-grad shadow-2xl shadow-primary/30">
-          <div class="bg-card rounded-3xl p-8 flex flex-col h-full">
-            <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-pill-grad text-white text-xs font-bold px-4 py-1 rounded-full shadow-lg">MOST POPULAR</div>
-            <div class="mb-6">
-              <p class="text-xs font-semibold text-primary-light uppercase tracking-widest mb-2">Pro</p>
-              <div class="flex items-end gap-1 mb-3">
-                <span class="text-5xl font-black grad-text">$3.99</span>
-                <span class="text-white/40 mb-2">/month</span>
-              </div>
-              <p class="text-white/50 text-sm">For serious athletes and nutrition enthusiasts.</p>
-            </div>
-            <ul class="space-y-3 flex-1 mb-8 text-sm">
-              <li ...>Everything in Free</li>
-              <li ...>Unlimited AI Recipe Parsing</li>
-              <li ...>Cloud sync across devices</li>
-              <li ...>Weekly macro insights</li>
-              <li ...>Multiple goal profiles (cut/bulk/maintain)</li>
-              <li ...>Export history to CSV</li>
-            </ul>
-            <a href="#download" ...>Start 7-Day Free Trial</a>
+          <!-- rows -->
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Log meals &amp; track macros</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>Often needs a subscription</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Free</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Voice logging</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>Premium</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Free</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Food photo scan</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>Premium</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Free</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">AI meal ideas (Milo)</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>Premium</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Free</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Indian meals &amp; home portions</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-minus-circle text-amber-400 text-xl"></i><span>Hit or miss</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Built in: katori, roti, plate</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Weekly report &amp; trends</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>Premium</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Free</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Export your data</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>Premium</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Free</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Ads</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>In the free tier</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>None, ever</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-4 border-t border-border font-semibold flex items-center">Open source</div>
+            <div class="px-3 md:px-6 py-4 border-t border-border flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/55 text-xs md:text-sm"><i class="ph-fill ph-x-circle text-red-400 text-xl"></i><span>No</span></div>
+            <div class="px-3 md:px-6 py-4 border-t border-primary/30 bg-primary/15 border-x flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center text-white/70 font-semibold text-xs md:text-sm"><i class="ph-fill ph-check-circle text-green-400 text-xl"></i><span>Yes</span></div>
+          </div>
+          <div class="grid grid-cols-[1.35fr_1fr_1fr]">
+            <div class="px-4 md:px-6 py-5 border-t border-border font-bold">Price</div>
+            <div class="px-3 md:px-6 py-5 border-t border-border text-center text-white/60 font-semibold">Monthly or yearly plan</div>
+            <div class="px-3 md:px-6 py-5 border-t border-primary/30 bg-primary/15 border-x text-center"><span class="text-2xl font-black grad-text">₹0</span> <span class="text-white/50 text-xs font-semibold">forever</span></div>
           </div>
         </div>
-        -->
+        <p class="text-white/40 text-xs text-center mt-5 max-w-xl mx-auto">“Most calorie apps” means the free tiers of popular trackers as of 2026. Plans differ from app to app and change over time.</p>
       </div>
     </div>
   </section>
@@ -1157,12 +1002,12 @@
           <i class="ph ph-open-source-logo text-sm"></i>
           Open Source
         </div>
-        <h2 class="text-4xl md:text-5xl font-black mb-4">Built in the open.<br /><span class="grad-text">Grown by the community.</span></h2>
+        <h2 class="text-4xl md:text-5xl font-black mb-4">Built in the open.<br /><span class="mark">Grown by the community.</span></h2>
         <p class="text-white/50 text-lg max-w-xl mx-auto">MacroTracker is fully open source. Read the code, file an issue, suggest a feature, or send a pull request — every contribution is welcome.</p>
       </div>
 
       <!-- GitHub CTA card -->
-      <div data-aos="fade-up" data-aos-delay="100" class="glass rounded-3xl p-8 md:p-12 mb-12 text-center relative overflow-hidden">
+      <div data-aos="fade-up" data-aos-delay="100" class="on-dark block-ink ring-1 ring-white/5 rounded-3xl p-8 md:p-12 mb-12 text-center relative overflow-hidden">
         <div class="absolute inset-0 bg-hero-grad opacity-60 pointer-events-none"></div>
         <div class="relative z-10">
           <div class="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mx-auto mb-6 shadow-xl">
@@ -1172,7 +1017,7 @@
           <p class="text-white/50 text-sm mb-8 max-w-lg mx-auto">The full source — Ionic/Angular app, Node.js server, Docker setup, and deploy scripts — all in one repo.</p>
           <div class="flex flex-wrap items-center justify-center gap-4">
             <a href="https://github.com/nallapaneni-sreehari/macro-tracker" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2.5 bg-white text-surface font-bold px-7 py-3.5 rounded-2xl shadow-xl hover:scale-105 active:scale-95 transition-transform text-sm">
+               class="inline-flex items-center gap-2.5 bg-white text-ink font-bold px-7 py-3.5 rounded-2xl shadow-xl hover:scale-105 active:scale-95 transition-transform text-sm">
               <i class="ph ph-github-logo text-xl"></i>
               View on GitHub
             </a>
@@ -1253,65 +1098,66 @@
   <!-- ══════════════════════════════════════════════════════════
        DOWNLOAD / CTA
   ══════════════════════════════════════════════════════════ -->
-  <section id="download" class="py-28 relative overflow-hidden">
-    <div class="blob w-[700px] h-[700px] bg-primary top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20"></div>
+  <section id="download" class="py-20 md:py-28 relative">
+    <div class="max-w-6xl mx-auto px-4 md:px-6">
+      <div class="on-dark block-emerald relative overflow-hidden rounded-[40px] md:rounded-[56px] px-6 py-16 md:py-20 text-center" data-aos="zoom-in" data-aos-duration="800">
+        <div class="absolute w-[800px] h-[600px] left-1/2 -translate-x-1/2 top-[-260px] rounded-full pointer-events-none" style="background:radial-gradient(closest-side, rgba(110,231,183,.22), transparent)"></div>
+        <div class="relative z-10 max-w-4xl mx-auto">
+          <img src="/brand/milo-happy.svg" alt="Milo" class="w-24 h-24 mx-auto mb-6 animate-float drop-shadow-[0_14px_18px_rgba(0,0,0,0.28)]" />
+          <h2 class="text-4xl md:text-6xl font-extrabold tracking-tight mb-6">
+            Start tracking<br /><span class="swash">smarter today.</span>
+          </h2>
+          <p class="text-white/80 text-lg mb-12 max-w-xl mx-auto">
+            Free to download. Takes 60 seconds to set up. Join thousands already hitting their macro goals.
+          </p>
 
-    <div class="max-w-3xl mx-auto px-6 text-center relative z-10" data-aos="zoom-in" data-aos-duration="800">
-      <div class="w-20 h-20 rounded-3xl bg-pill-grad flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-primary/50 animate-float">
-        <i class="ph ph-lightning text-white text-4xl"></i>
-      </div>
-      <h2 class="text-4xl md:text-6xl font-black mb-6">
-        Start tracking<br /><span class="grad-text">smarter today.</span>
-      </h2>
-      <p class="text-white/50 text-lg mb-12 max-w-xl mx-auto">
-        Free to download. Takes 60 seconds to set up. Join thousands already hitting their macro goals.
-      </p>
-
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap">
-        <!-- Try in Browser -->
-        <a href="https://macrostracker.iamsreehari.in/web-app/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 bg-white/5 border border-primary/40 hover:bg-primary/20 hover:scale-105 active:scale-95 transition-all rounded-2xl px-6 py-4 min-w-[200px] shadow-xl group">
-          <i class="ph ph-globe text-3xl text-primary-light"></i>
-          <div class="text-left">
-            <p class="text-[10px] text-white/60 uppercase tracking-wider">No install needed</p>
-            <p class="text-base font-bold text-white">Try in Browser</p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap">
+            <!-- Try in Browser -->
+            <a href="https://macrostracker.iamsreehari.in/web-app/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 bg-white/10 border-2 border-white/30 hover:bg-white/15 hover:scale-105 active:scale-95 transition-all rounded-2xl px-6 py-4 min-w-[200px]">
+              <i class="ph ph-globe text-3xl text-lime-300"></i>
+              <div class="text-left">
+                <p class="text-[10px] text-white/70 uppercase tracking-wider">No install needed</p>
+                <p class="text-base font-bold text-white">Try in Browser</p>
+              </div>
+            </a>
+            <!-- Direct APK download -->
+            <a href="https://github.com/nallapaneni-sreehari/macro-tracker/releases/latest/download/MacroTracker.apk" target="_blank" rel="noopener noreferrer" class="btn-lime flex items-center gap-4 rounded-2xl px-6 py-4 min-w-[200px]">
+              <i class="ph-bold ph-android-logo text-3xl"></i>
+              <div class="text-left">
+                <p class="text-[10px] uppercase tracking-wider font-semibold opacity-70">Direct install</p>
+                <p class="text-base font-extrabold">Download APK</p>
+              </div>
+            </a>
+            <!-- Google Play (coming soon) -->
+            <div class="flex items-center gap-4 bg-white/5 border-2 border-white/15 rounded-2xl px-6 py-4 min-w-[200px] opacity-60 cursor-not-allowed select-none relative">
+              <i class="ph ph-google-play-logo text-3xl text-white/70"></i>
+              <div class="text-left">
+                <p class="text-[10px] text-white/60 uppercase tracking-wider">Get it on</p>
+                <p class="text-base font-bold">Google Play</p>
+              </div>
+              <span class="absolute -top-2.5 -right-2.5 bg-lime-400 text-ink text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-lg">Soon</span>
+            </div>
+            <!-- App Store (coming soon) -->
+            <div class="flex items-center gap-4 bg-white/5 border-2 border-white/15 rounded-2xl px-6 py-4 min-w-[200px] opacity-60 cursor-not-allowed select-none relative">
+              <i class="ph ph-apple-logo text-3xl text-white/70"></i>
+              <div class="text-left">
+                <p class="text-[10px] text-white/60 uppercase tracking-wider">Get it on</p>
+                <p class="text-base font-bold">App Store</p>
+              </div>
+              <span class="absolute -top-2.5 -right-2.5 bg-lime-400 text-ink text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-lg">Soon</span>
+            </div>
           </div>
-        </a>
-        <!-- Direct APK download -->
-        <a href="https://github.com/nallapaneni-sreehari/macro-tracker/releases/latest/download/MacroTracker.apk" target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 bg-pill-grad border border-primary/40 hover:scale-105 active:scale-95 transition-transform rounded-2xl px-6 py-4 min-w-[200px] shadow-xl shadow-primary/30 group">
-          <i class="ph ph-android-logo text-3xl text-white"></i>
-          <div class="text-left">
-            <p class="text-[10px] text-white/70 uppercase tracking-wider">Direct install</p>
-            <p class="text-base font-bold text-white">Download APK</p>
-          </div>
-        </a>
-        <!-- Google Play (coming soon) -->
-        <div class="flex items-center gap-4 bg-white/5 border border-white/10 rounded-2xl px-6 py-4 min-w-[200px] opacity-50 cursor-not-allowed select-none relative">
-          <i class="ph ph-google-play-logo text-3xl text-white/50"></i>
-          <div class="text-left">
-            <p class="text-[10px] text-white/40 uppercase tracking-wider">Get it on</p>
-            <p class="text-base font-bold">Google Play</p>
-          </div>
-          <span class="absolute -top-2.5 -right-2.5 bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">Soon</span>
-        </div>
-        <!-- App Store (coming soon) -->
-        <div class="flex items-center gap-4 bg-white/5 border border-white/10 rounded-2xl px-6 py-4 min-w-[200px] opacity-50 cursor-not-allowed select-none relative">
-          <i class="ph ph-apple-logo text-3xl text-white/50"></i>
-          <div class="text-left">
-            <p class="text-[10px] text-white/40 uppercase tracking-wider">Get it on</p>
-            <p class="text-base font-bold">App Store</p>
-          </div>
-          <span class="absolute -top-2.5 -right-2.5 bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">Soon</span>
+          <!-- sideload note -->
+          <p class="text-white/60 text-xs mt-8">
+            <i class="ph ph-info"></i> APK is a direct Android install file. On your phone: allow "Install unknown apps" for your browser, then open the downloaded file.
+          </p>
         </div>
       </div>
-      <!-- sideload note -->
-      <p class="text-white/25 text-xs mt-8">
-        <i class="ph ph-info"></i> APK is a direct Android install file. On your phone: allow "Install unknown apps" for your browser, then open the downloaded file.
-      </p>
     </div>
   </section>
 
   <!-- Toast notification -->
-  <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3 bg-card border border-primary/30 text-white text-sm font-medium px-5 py-3.5 rounded-2xl shadow-2xl shadow-primary/20 opacity-0 translate-y-4 pointer-events-none transition-all duration-300">
+  <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3 on-dark bg-ink border border-primary/30 text-white text-sm font-medium px-5 py-3.5 rounded-2xl shadow-2xl shadow-primary/20 opacity-0 translate-y-4 pointer-events-none transition-all duration-300">
     <i class="ph ph-apple-logo text-lg text-white/70"></i>
     <span>iOS version coming soon! 🍎</span>
   </div>
@@ -1325,18 +1171,7 @@
       <div class="flex flex-col md:flex-row justify-between items-center gap-8">
         <!-- Brand -->
         <div class="flex items-center gap-2">
-          <svg width="32" height="32" viewBox="100 100 480 480" xmlns="http://www.w3.org/2000/svg" class="rounded-xl shadow-md shadow-primary/30" style="flex-shrink:0">
-            <defs>
-              <linearGradient id="fBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#13112a"/><stop offset="1" stop-color="#0f0e1a"/></linearGradient>
-              <linearGradient id="fRing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6C5CE7"/><stop offset="1" stop-color="#a29bfe"/></linearGradient>
-              <linearGradient id="fLeaf" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a29bfe"/><stop offset="1" stop-color="#6C5CE7"/></linearGradient>
-              <clipPath id="fClip"><rect x="100" y="100" width="480" height="480" rx="108"/></clipPath>
-            </defs>
-            <rect x="100" y="100" width="480" height="480" rx="108" fill="url(#fBg)"/>
-            <circle cx="340" cy="340" r="162" fill="none" stroke="url(#fRing)" stroke-width="22" stroke-linecap="round" stroke-dasharray="818 1018" stroke-dashoffset="-65" transform="rotate(-110 340 340)" clip-path="url(#fClip)"/>
-            <path d="M340 230C310 250 285 285 288 318 291 352 315 378 340 390 365 378 389 352 392 318 395 285 370 250 340 230Z" fill="url(#fLeaf)" clip-path="url(#fClip)"/>
-            <circle cx="446" cy="221" r="18" fill="#e17055" clip-path="url(#fClip)"/>
-          </svg>
+          <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="rounded-xl shadow-md shadow-emerald-500/30" style="flex-shrink:0" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#065F46"/><path d="M50 78V46" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M50 56C33 56 23 45 23 30C39 30 50 40 50 56Z" fill="#6EE7B7"/><path d="M50 48C50 32 60 21 77 21C77 37 67 48 50 48Z" fill="#A3E635"/></svg>
           <span class="text-lg font-black">Macro<span class="text-primary">Tracker</span></span>
         </div>
 
@@ -1350,13 +1185,13 @@
 
         <!-- Social -->
         <div class="flex items-center gap-3">
-          <a href="https://x.com/na74578" target="_blank" rel="noopener noreferrer" class="w-9 h-9 glass rounded-xl flex items-center justify-center text-white/50 hover:text-white hover:border-primary/40 transition-all">
+          <a href="https://x.com/na74578" target="_blank" rel="noopener noreferrer" class="w-9 h-9 border border-border bg-card rounded-xl flex items-center justify-center text-white/50 hover:text-white hover:border-primary/40 transition-all">
             <i class="ph ph-twitter-logo text-lg"></i>
           </a>
-          <a href="https://www.linkedin.com/in/sreehari-nallapaneni-0b1809161/" target="_blank" rel="noopener noreferrer" class="w-9 h-9 glass rounded-xl flex items-center justify-center text-white/50 hover:text-white hover:border-primary/40 transition-all">
+          <a href="https://www.linkedin.com/in/sreehari-nallapaneni-0b1809161/" target="_blank" rel="noopener noreferrer" class="w-9 h-9 border border-border bg-card rounded-xl flex items-center justify-center text-white/50 hover:text-white hover:border-primary/40 transition-all">
             <i class="ph ph-linkedin-logo text-lg"></i>
           </a>
-          <a href="https://github.com/nallapaneni-sreehari/macro-tracker" target="_blank" rel="noopener noreferrer" class="w-9 h-9 glass rounded-xl flex items-center justify-center text-white/50 hover:text-white hover:border-primary/40 transition-all">
+          <a href="https://github.com/nallapaneni-sreehari/macro-tracker" target="_blank" rel="noopener noreferrer" class="w-9 h-9 border border-border bg-card rounded-xl flex items-center justify-center text-white/50 hover:text-white hover:border-primary/40 transition-all">
             <i class="ph ph-github-logo text-lg"></i>
           </a>
         </div>
@@ -1376,6 +1211,126 @@
     // AOS init
     AOS.init({ once: true, easing: 'ease-out-cubic', offset: 60 });
 
+    // Hero launch film. Sound is on by default: it tries to play with sound, and if the browser
+    // blocks that (most do until the visitor interacts), it plays muted and the first tap or key
+    // press anywhere turns the sound on. After one full play with sound it carries on looping
+    // silently, unless the visitor turned the sound on themselves. Laptops play the 16:9 cut,
+    // phones the 9:16 cut; only the one on screen loads, and it pauses when scrolled away.
+    (function () {
+      const players = [...document.querySelectorAll('[data-hero-player]')].map((el) => ({
+        el, video: el.querySelector('video'), mute: el.querySelector('[data-mute]'),
+        tap: el.querySelector('[data-tap]'), paused: el.querySelector('[data-paused]'),
+      }));
+      if (!players.length) return;
+      const soundBtn = document.getElementById('hero-sound');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let wantSound = true;      // the visitor's sound preference (default on)
+      let chose = false;         // the visitor set the sound themselves
+      let blocked = false;       // the browser refused sound; waiting for a first interaction
+      let userPaused = reduceMotion;
+      let onScreen = false;
+      let unlockedAt = 0;
+      let lastT = 0;
+      const pick = () => players.find((p) => p.el.offsetParent !== null) || players[0];
+      let cur = pick();
+
+      const icon = (muted) => `<i class="ph ${muted ? 'ph-speaker-slash' : 'ph-speaker-high'} text-xl"></i>`;
+      const sync = () => {
+        players.forEach((p) => {
+          const active = p === cur;
+          p.paused.style.opacity = active && p.video.paused ? '1' : '0';
+          p.mute.innerHTML = icon(p.video.muted);
+          p.mute.setAttribute('aria-label', p.video.muted ? 'Turn sound on' : 'Turn sound off');
+          p.tap.style.display = active && blocked && wantSound && !p.video.paused ? 'flex' : 'none';
+        });
+        const muted = cur.video.muted || !wantSound;
+        soundBtn.innerHTML = `${icon(muted)} ${muted ? 'Turn on sound' : 'Mute'}`;
+      };
+
+      async function start() {
+        const v = cur.video;
+        if (!v.src) v.src = v.dataset.src;
+        v.muted = !wantSound || blocked;
+        try {
+          await v.play();
+        } catch (e) {
+          if (!v.muted) {           // sound refused: play muted, wait for a tap
+            blocked = true;
+            v.muted = true;
+            try { await v.play(); } catch (_) { /* stays paused, poster shows */ }
+          }
+        }
+        sync();
+      }
+      const stop = () => { cur.video.pause(); sync(); };
+
+      const setSound = (on) => {
+        wantSound = on;
+        chose = true;
+        blocked = false;
+        cur.video.muted = !on;
+        if (on && cur.video.paused) { userPaused = false; start(); }
+        sync();
+      };
+
+      // The first interaction anywhere on the page is allowed to start sound.
+      const unlock = () => {
+        if (!blocked) return;
+        blocked = false;
+        unlockedAt = performance.now();
+        if (wantSound) cur.video.muted = false;
+        if (!cur.video.paused) cur.video.play().catch(() => {});
+        sync();
+      };
+      ['pointerdown', 'keydown', 'touchstart'].forEach((t) => document.addEventListener(t, unlock, { capture: true, passive: true }));
+
+      players.forEach((p) => {
+        p.video.addEventListener('click', () => {
+          if (performance.now() - unlockedAt < 600) return;   // that tap only turned the sound on
+          if (p.video.paused) { userPaused = false; start(); } else { userPaused = true; stop(); }
+        });
+        p.mute.addEventListener('click', (ev) => { ev.stopPropagation(); if (performance.now() - unlockedAt < 600) return; setSound(p.video.muted); });
+        p.video.addEventListener('play', sync);
+        p.video.addEventListener('pause', sync);
+        p.video.addEventListener('timeupdate', () => {
+          const t = p.video.currentTime;
+          if (p === cur && t + 1 < lastT && !chose && wantSound) {   // looped once: go quiet
+            wantSound = false;
+            p.video.muted = true;
+            sync();
+          }
+          if (p === cur) lastT = t;
+        });
+        new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (p !== cur) return;
+            onScreen = e.isIntersecting;
+            if (onScreen && !userPaused) start(); else if (!onScreen && !p.video.paused) stop();
+          });
+        }, { threshold: 0.35 }).observe(p.el);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        if (performance.now() - unlockedAt < 600 && wantSound) return;   // the tap that unlocked sound
+        setSound(cur.video.muted || !wantSound);
+      });
+
+      // Switching between the laptop and phone layouts hands over to the other cut at the same moment.
+      window.matchMedia('(min-width: 1024px)').addEventListener('change', () => {
+        const next = pick();
+        if (next === cur) return;
+        const t = cur.video.currentTime;
+        const wasPlaying = !cur.video.paused;
+        cur.video.pause();
+        cur = next;
+        if (!cur.video.src) cur.video.src = cur.video.dataset.src;
+        cur.video.currentTime = t;
+        lastT = t;
+        if (wasPlaying) start(); else sync();
+      });
+      sync();
+    })();
+
     // Swiper testimonials
     new Swiper('.testimonialSwiper', {
       slidesPerView: 1,
@@ -1392,11 +1347,7 @@
     // Sticky nav blur on scroll
     const navbar = document.getElementById('navbar');
     window.addEventListener('scroll', () => {
-      if (window.scrollY > 20) {
-        navbar.classList.add('bg-surface/80', 'backdrop-blur-2xl', 'border-b', 'border-border');
-      } else {
-        navbar.classList.remove('bg-surface/80', 'backdrop-blur-2xl', 'border-b', 'border-border');
-      }
+      navbar.classList.toggle('scrolled', window.scrollY > 20);
     });
 
     // Hamburger
@@ -1424,21 +1375,16 @@
       }, 3000);
     }
 
-    // Theme switcher
-    function toggleTheme() {
-      const isLight = document.documentElement.classList.toggle('light');
-      localStorage.setItem('theme', isLight ? 'light' : 'dark');
-      document.getElementById('theme-icon').className = isLight ? 'ph ph-sun' : 'ph ph-moon';
+    // Theme switcher. Light (white) is the default; dark (ink green) is saved when chosen.
+    function setThemeIcons(dark) {
+      document.querySelectorAll('#theme-icon, [data-theme-icon]').forEach((i) => { i.className = dark ? 'ph ph-moon' : 'ph ph-sun'; });
     }
-
-    // Restore saved theme preference on load
-    (function () {
-      if (localStorage.getItem('theme') === 'light') {
-        document.documentElement.classList.add('light');
-        const icon = document.getElementById('theme-icon');
-        if (icon) icon.className = 'ph ph-sun';
-      }
-    })();
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+      setThemeIcons(dark);
+    }
+    setThemeIcons(document.documentElement.classList.contains('dark'));
   </script>
 </body>
 </html>

@@ -4,55 +4,240 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy — MacroTracker</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 100 480 480'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2313112a'/%3E%3Cstop offset='1' stop-color='%230f0e1a'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%236C5CE7'/%3E%3Cstop offset='1' stop-color='%23a29bfe'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='100' y='100' width='480' height='480' rx='108' fill='url(%23b)'/%3E%3Ccircle cx='340' cy='340' r='162' fill='none' stroke='url(%23r)' stroke-width='22' stroke-linecap='round' stroke-dasharray='818 1018' stroke-dashoffset='-65' transform='rotate(-110 340 340)'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="/brand/sprout-icon.svg" />
+  <link rel="apple-touch-icon" href="/brand/app-icon-512.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Saved theme before first paint: light (white) is the default, dark is ink green -->
+  <script>if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');</script>
+
+  <!-- Tailwind Config. Colours come from CSS variables so light and dark can differ. -->
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Urbanist', 'sans-serif'] },
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
           colors: {
-            primary: { DEFAULT: '#6C5CE7', light: '#a29bfe' },
-            surface: '#0f0e1a',
-            card: '#1a1928',
-            border: '#2d2b45',
-          }
+            primary: { DEFAULT: 'rgb(var(--c-primary) / <alpha-value>)', light: 'rgb(var(--c-primary-light) / <alpha-value>)', dark: '#065F46' },
+            accent:  { DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)', light: 'rgb(var(--c-accent-light) / <alpha-value>)' },
+            surface: 'rgb(var(--c-surface) / <alpha-value>)',
+            card:    'rgb(var(--c-card) / <alpha-value>)',
+            border:  'rgb(var(--c-border) / <alpha-value>)',
+            ink:     '#0B2A20',
+          },
+          backgroundImage: {
+            'hero-grad':   'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(16,185,129,0.16) 0%, transparent 70%)',
+            'pill-grad':   'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+            'accent-grad': 'linear-gradient(135deg, #65A30D 0%, #15803D 100%)',
+          },
+          keyframes: {
+            'float': { '0%,100%': {transform:'translateY(0)'}, '50%': {transform:'translateY(-12px)'} },
+          },
+          animation: {
+            float: 'float 4s ease-in-out infinite',
+          },
         }
       }
     }
   </script>
+
   <style>
-    body { background-color: #0f0e1a; color: #e2e0ff; font-family: 'Urbanist', sans-serif; }
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #0f0e1a; }
-    ::-webkit-scrollbar-thumb { background: #6C5CE7; border-radius: 3px; }
-    .prose h2 { font-size: 1.25rem; font-weight: 700; color: #a29bfe; margin: 2rem 0 0.5rem; }
-    .prose p, .prose li { color: rgba(226,224,255,0.65); line-height: 1.75; margin-bottom: 0.5rem; }
+    /* ── Theme T5 · Bold emerald ──
+       Light (default): white sections, ink text, emerald hero block, lime buttons, outlined cards.
+       Dark: the white sections turn ink green; the emerald blocks stay. */
+    :root {
+      --c-primary: 5 150 105;        /* #059669 */
+      --c-primary-light: 4 120 87;   /* #047857, readable on white */
+      --c-accent: 101 163 13;        /* #65A30D */
+      --c-accent-light: 77 124 15;   /* #4D7C0F */
+      --c-surface: 255 255 255;
+      --c-card: 255 255 255;
+      --c-border: 220 233 226;       /* #DCE9E2 */
+      --ink: #0B2A20;
+      --emerald: #065F46;
+      --card-line: #0B2A20;
+      --card-shadow: #0B2A20;
+      --mark: #A3E635;
+    }
+    html.dark {
+      --c-primary-light: 110 231 183; /* #6EE7B7 */
+      --c-accent: 163 230 53;         /* #A3E635 */
+      --c-accent-light: 217 249 157;  /* #D9F99D */
+      --c-surface: 7 20 15;           /* #07140F */
+      --c-card: 13 34 25;             /* #0D2219 */
+      --c-border: 30 58 46;           /* #1E3A2E */
+      --card-line: #24503D;
+      --card-shadow: #020906;
+      --mark: #059669;
+    }
+
+    body { background-color: rgb(var(--c-surface)); color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; }
+    html.dark body { color: #E3F4EA; }
+
+    /* Cards: thick outline and a hard offset shadow */
+    .glass {
+      background: rgb(var(--c-card));
+      border: 2px solid var(--card-line);
+      box-shadow: 4px 4px 0 var(--card-shadow);
+    }
+
+    /* Gradient text (numbers, ₹0) */
+    .grad-text {
+      background: linear-gradient(120deg, #059669 0%, #65A30D 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      padding-bottom: .06em;
+    }
+    html.dark .grad-text { background-image: linear-gradient(120deg, #6EE7B7 0%, #A3E635 100%); }
+
+    /* Marker highlight under key words in section headings (wraps across lines) */
+    .mark {
+      background-image: linear-gradient(transparent 60%, var(--mark) 60%, var(--mark) 90%, transparent 90%);
+      -webkit-box-decoration-break: clone; box-decoration-break: clone;
+      padding: 0 .06em;
+    }
+    /* The hero's lime swash under "macros." */
+    .swash { position: relative; z-index: 0; white-space: nowrap; }
+    .swash::after {
+      content: ''; position: absolute; left: -2%; right: -2%; bottom: .02em; height: .2em; z-index: -1;
+      background: #A3E635; border-radius: 999px; transform: rotate(-1.5deg);
+    }
+
+    /* Lime button with a pressed-down shadow */
+    .btn-lime {
+      background: #A3E635; color: #0B2A20 !important;
+      box-shadow: 0 5px 0 #4D7C0F; transition: transform .15s, box-shadow .15s;
+    }
+    .btn-lime:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #4D7C0F; }
+    .btn-lime:active { transform: translateY(4px); box-shadow: 0 1px 0 #4D7C0F; }
+
+    /* Emerald and ink colour blocks */
+    .block-emerald { background: var(--emerald); color: #fff; }
+    .block-ink { background: #0B2A20; color: #fff; }
+    .hero-block { border-radius: 0 0 40px 40px; }
+    @media (min-width: 768px) { .hero-block { border-radius: 0 0 72px 72px; } }
+
+    /* Milo peeking over an edge */
+    .milo-peek { position: absolute; z-index: 30; pointer-events: none; filter: drop-shadow(0 14px 18px rgba(0,0,0,.28)); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width:6px; }
+    ::-webkit-scrollbar-track { background: rgb(var(--c-surface)); }
+    ::-webkit-scrollbar-thumb { background: #059669; border-radius:3px; }
+
+    /* Nav: sits on the emerald hero, turns solid emerald once scrolled */
+    #navbar.scrolled { background: var(--emerald); box-shadow: 0 10px 30px rgba(6,40,30,.25); }
+    .nav-link { position:relative; }
+    .nav-link::after { content:''; position:absolute; bottom:-4px; left:0; width:0; height:3px; background:#A3E635; border-radius:2px; transition:width .3s; }
+    .nav-link:hover::after { width:100%; }
+
+    /* Swiper testimonial */
+    .swiper-pagination-bullet { background: #059669; }
+    .swiper-pagination-bullet-active { transform: scale(1.3); }
+
+    /* Soft background blobs only in dark mode; the light page stays flat */
+    .blob { position:absolute; border-radius:50%; filter:blur(90px); pointer-events:none; opacity:0; }
+    html.dark .blob { opacity:.10; }
+
+    /* ── Light mode: the page's white-on-dark text classes become ink ── */
+    html:not(.dark) .text-white\/90 { color: rgba(11,42,32,0.9) !important; }
+    html:not(.dark) .text-white\/80 { color: rgba(11,42,32,0.78) !important; }
+    html:not(.dark) .text-white\/70 { color: rgba(11,42,32,0.72) !important; }
+    html:not(.dark) .text-white\/60 { color: rgba(11,42,32,0.64) !important; }
+    html:not(.dark) .text-white\/55 { color: rgba(11,42,32,0.62) !important; }
+    html:not(.dark) .text-white\/50 { color: rgba(11,42,32,0.6) !important; }
+    html:not(.dark) .text-white\/40 { color: rgba(11,42,32,0.5) !important; }
+    html:not(.dark) .text-white\/30 { color: rgba(11,42,32,0.45) !important; }
+    html:not(.dark) .text-white\/25 { color: rgba(11,42,32,0.42) !important; }
+    html:not(.dark) .text-white\/20 { color: rgba(11,42,32,0.38) !important; }
+    html:not(.dark) .hover\:text-white:hover { color: #065F46 !important; }
+    html:not(.dark) .bg-white\/5 { background: rgba(6,95,70,0.05) !important; }
+    html:not(.dark) .bg-white\/10 { background: rgba(6,95,70,0.09) !important; }
+    html:not(.dark) .border-white\/10 { border-color: rgba(11,42,32,0.14) !important; }
+    html:not(.dark) .text-green-400 { color: #059669 !important; }
+    html:not(.dark) .text-orange-400 { color: #EA580C !important; }
+    html:not(.dark) .text-red-400 { color: #DC2626 !important; }
+    html:not(.dark) .text-amber-400 { color: #D97706 !important; }
+    html:not(.dark) .text-yellow-400 { color: #CA8A04 !important; }
+
+    /* …except on the emerald / ink blocks and the dark chat mock, which keep light text */
+    html .on-dark .text-white\/90 { color: rgba(255,255,255,0.9) !important; }
+    html .on-dark .text-white\/80 { color: rgba(255,255,255,0.85) !important; }
+    html .on-dark .text-white\/70 { color: rgba(255,255,255,0.8) !important; }
+    html .on-dark .text-white\/60 { color: rgba(255,255,255,0.72) !important; }
+    html .on-dark .text-white\/55 { color: rgba(255,255,255,0.72) !important; }
+    html .on-dark .text-white\/50 { color: rgba(255,255,255,0.66) !important; }
+    html .on-dark .text-white\/40 { color: rgba(255,255,255,0.55) !important; }
+    html .on-dark .text-white\/30 { color: rgba(255,255,255,0.5) !important; }
+    html .on-dark .text-white\/25 { color: rgba(255,255,255,0.45) !important; }
+    html .on-dark .text-white\/20 { color: rgba(255,255,255,0.35) !important; }
+    html .on-dark .hover\:text-white:hover { color: #fff !important; }
+    html .on-dark .bg-white\/5 { background: rgba(255,255,255,0.07) !important; }
+    html .on-dark .bg-white\/10 { background: rgba(255,255,255,0.12) !important; }
+    html .on-dark .border-white\/10 { border-color: rgba(255,255,255,0.16) !important; }
+    html .on-dark .text-green-400 { color: #4ADE80 !important; }
+    html .on-dark .text-orange-400 { color: #FB923C !important; }
+    html .on-dark .text-red-400 { color: #F87171 !important; }
+    html .on-dark .text-primary-light { color: #6EE7B7 !important; }
+
+    /* ── Theme toggle ── */
+    .theme-toggle {
+      position:relative; width:44px; height:30px;
+      background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.3);
+      border-radius:999px; cursor:pointer; transition:background .3s,border-color .3s;
+      flex-shrink:0;
+    }
+    .theme-toggle-knob {
+      position:absolute; top:3px; left:3px;
+      width:22px; height:22px; border-radius:50%;
+      background:linear-gradient(135deg,#FBBF24,#F59E0B);
+      transition:transform .35s cubic-bezier(.34,1.56,.64,1), background .3s;
+      display:flex; align-items:center; justify-content:center;
+    }
+    html.dark .theme-toggle-knob { transform:translateX(14px); background:#0B2A20; }
+    .theme-toggle-knob i { font-size:10px; color:#fff; pointer-events:none; }
+
+    /* Dark zone: the Milo chat mock stays a dark phone screen in both themes */
+    .dark-zone { background: linear-gradient(to bottom, #0F2C21, #07140F); color: #E3F4EA; }
+    .dark-zone.glass { border-color: #0B2A20; }
+    html.dark .dark-zone.glass { border-color: var(--card-line); }
+  </style>
+
+  <style>
+    .prose h2 { font-size: 1.25rem; font-weight: 800; color: #065F46; margin: 2.25rem 0 0.6rem; letter-spacing: -0.01em; }
+    .prose p, .prose li { color: rgba(11,42,32,0.72); line-height: 1.75; margin-bottom: 0.5rem; }
+    .prose strong { color: #0B2A20; }
     .prose ul { list-style: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
-    .prose a { color: #a29bfe; text-decoration: underline; }
+    .prose li::marker { color: #059669; }
+    .prose a { color: #047857; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    html.dark .prose h2 { color: #6EE7B7; }
+    html.dark .prose p, html.dark .prose li { color: rgba(227,244,234,0.72); }
+    html.dark .prose strong { color: #E3F4EA; }
+    html.dark .prose a { color: #A3E635; }
   </style>
 </head>
 <body>
 
-  <!-- Nav -->
-  <nav class="border-b border-white/5 px-6 py-4">
-    <div class="max-w-3xl mx-auto flex items-center justify-between">
-      <a href="/" class="text-lg font-black">Macro<span class="text-primary">Tracker</span></a>
-      <a href="/" class="text-sm text-white/50 hover:text-white transition-colors">← Back to Home</a>
-    </div>
-  </nav>
-
-  <!-- Content -->
-  <main class="max-w-3xl mx-auto px-6 py-16">
-
-    <div class="mb-10">
-      <div class="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 text-primary-light text-xs font-semibold px-4 py-1.5 rounded-full mb-4">
+  <!-- Header: nav and title on an emerald block, like the landing page -->
+  <header class="on-dark block-emerald hero-block relative overflow-hidden">
+    <div class="absolute w-[700px] h-[500px] right-[-200px] top-[-200px] rounded-full pointer-events-none" style="background:radial-gradient(closest-side, rgba(110,231,183,.22), transparent)"></div>
+    <nav class="relative z-10 px-6 py-4">
+      <div class="max-w-3xl mx-auto flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2"><svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="rounded-xl" style="flex-shrink:0" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0B2A20"/><path d="M50 78V46" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M50 56C33 56 23 45 23 30C39 30 50 40 50 56Z" fill="#6EE7B7"/><path d="M50 48C50 32 60 21 77 21C77 37 67 48 50 48Z" fill="#A3E635"/></svg><span class="text-lg font-extrabold tracking-tight">Macro<span class="text-lime-400">Tracker</span></span></a>
+        <a href="/" class="text-sm font-semibold text-white/80 hover:text-white transition-colors">← Back to Home</a>
+      </div>
+    </nav>
+    <div class="relative z-10 max-w-3xl mx-auto px-6 pt-10 pb-16 md:pb-20">
+      <div class="inline-flex items-center gap-2 bg-white/10 border border-white/25 text-lime-300 text-xs font-bold px-4 py-1.5 rounded-full mb-4">
         Legal
       </div>
-      <h1 class="text-4xl font-black mb-2">Privacy Policy</h1>
-      <p class="text-white/40 text-sm">Last updated: March 31, 2026</p>
+      <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight mb-3">Privacy <span class="swash">Policy</span></h1>
+      <p class="text-white/70 text-sm">Last updated: March 31, 2026</p>
     </div>
+  </header>
+
+  <!-- Content -->
+  <main class="max-w-3xl mx-auto px-6 py-14">
 
     <div class="prose">
 
@@ -111,7 +296,7 @@
     </div>
   </main>
 
-  <footer class="border-t border-white/5 py-8 text-center text-xs text-white/20">
+  <footer class="border-t border-border py-8 text-center text-xs text-white/40">
     © 2026 MacroTracker. All rights reserved.
   </footer>
 
